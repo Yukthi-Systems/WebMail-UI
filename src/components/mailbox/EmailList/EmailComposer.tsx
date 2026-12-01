@@ -65,6 +65,7 @@ import { generateMessageId, sendMailV2, type ComposerRequest } from '../../../ap
 import { useDeleteMail } from '../../../hooks/useEmails';
 import { useToast } from '../../../hooks/useToast';
 import { brokenImagesMessage } from '../../../utils/inlineImages';
+import { wrapSignature } from '../../../utils/signature';
 import { userSettingsAtom } from '../../../state/settings';
 import { folderQuotaAtom } from '../../../state/folders';
 
@@ -551,7 +552,8 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
               (sig) => sig.name === userSettings?.general?.selected_signature
             )?.content || '';
 
-          const signatureBlock = signatureHtml ? `<div>${signatureHtml}</div><p><br></p>` : '';
+          // In its own block, so it keeps its look (utils/signature.ts)
+          const signatureBlock = signatureHtml ? `${wrapSignature(signatureHtml)}<p><br></p>` : '';
 
           // The part to write in: the cursor area + signature, above the quote
           const editableHtml = `<p><br><br></p>${signatureBlock}`;

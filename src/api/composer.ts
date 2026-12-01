@@ -22,6 +22,7 @@ import { fetchWithAuth } from './fetchWrapper.ts';
 import { addMissingTableBorders } from '../utils/tableBorders.ts';
 import { breakLongHtmlLines } from '../utils/emailLines.ts';
 import { decodeBase64 } from '../utils/inlineImages.ts';
+import { prepareSignatureForSending } from '../utils/signature.ts';
 
 export type EmailAddressObject = {
   email?: string;
@@ -106,7 +107,11 @@ export const sendMailV2 = async (composedData: ComposerRequest): Promise<void> =
     ...rest,
     // Pasted tables get the borders the composer showed; no line long enough to be cut
     ...(rest.body_html
-      ? { body_html: breakLongHtmlLines(addMissingTableBorders(rest.body_html)) }
+      ? {
+          body_html: breakLongHtmlLines(
+            addMissingTableBorders(prepareSignatureForSending(rest.body_html))
+          ),
+        }
       : {}),
     timestamp: new Date().toISOString(),
     headers: {

@@ -33,6 +33,9 @@ import Color from '@tiptap/extension-color';
 import Blockquote from '@tiptap/extension-blockquote';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QUOTE_ATTR } from '../../../utils/emailQuote';
+import { SIGNATURE_ATTR } from '../../../utils/signature';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import type { NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { useAtomValue } from 'jotai';
 import { userSettingsAtom } from '../../../state/settings';
 import { OrderedList } from '@tiptap/extension-ordered-list';
@@ -263,6 +266,84 @@ const EmailQuote = Node.create({
   },
 });
 
+/**
+ * The signature, in its own block so it keeps its look: the editor's table
+ * grid is not drawn in it (see the CSS below). See utils/signature.ts.
+ */
+const EmailSignature = Node.create({
+  name: 'emailSignature',
+  group: 'block',
+  content: 'block+',
+  // Backspace at the end of the text above doesn't merge it into the signature
+  isolating: true,
+  parseHTML() {
+    return [{ tag: `div[${SIGNATURE_ATTR}]`, priority: 100 }];
+  },
+  renderHTML() {
+    return ['div', { [SIGNATURE_ATTR]: '' }, 0];
+  },
+});
+
+/**
+ * Old HTML (often in signatures) colors text with <font>. Kept, written as a
+ * span with the same style.
+ */
+const FONT_SIZES = ['', '10px', '13px', '16px', '18px', '24px', '32px', '48px'];
+const fontTagStyle = (element: HTMLElement) => {
+  const color = element.getAttribute('color');
+  const face = element.getAttribute('face');
+  const size = FONT_SIZES[Number(element.getAttribute('size'))];
+  return [
+    color && `color: ${color}`,
+    face && `font-family: ${face}`,
+    size && `font-size: ${size}`,
+    element.getAttribute('style'),
+  ]
+    .filter(Boolean)
+    .join('; ');
+};
+
+const FontTag = Mark.create({
+  name: 'fontTag',
+  parseHTML() {
+    return [
+      {
+        tag: 'font',
+        getAttrs: (element) => {
+          if (typeof element === 'string') return false;
+          const style = fontTagStyle(element);
+          return style ? { style } : false;
+        },
+      },
+    ];
+  },
+  addAttributes() {
+    return {
+      style: {
+        default: null,
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+    };
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', HTMLAttributes, 0];
+  },
+});
+
+/** Links keep their own style (signature links usually set their color). */
+const StyledLink = Link.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('style'),
+        renderHTML: (attributes) => (attributes.style ? { style: attributes.style } : {}),
+      },
+    };
+  },
+});
+
 /** Attributes emails set on tables, kept so a quoted table keeps its look. */
 const passThroughAttributes = (names: string[]) =>
   Object.fromEntries(
@@ -290,7 +371,96 @@ const parsedStyleAttribute = {
       attributes.style ? { style: attributes.style } : {},
   },
 };
-const CELL_ATTRIBUTES = ['align', 'valign', 'bgcolor', 'width', 'height'];
+const CELL_ATTRIBUTES = ['align', 'valign', 'bgcolor', 'width', 'height', 'background'];
+const TABLE_ATTRIBUTES = ['width', 'align', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'background'];
+
+/**
+ * How a table shows in the editor. Tiptap's own view draws a bare <table>, so
+ * a quoted or signature table lost its style, width, spacing and background
+ * while editing (the sent html kept them). This one shows them. Column sizing
+ * is as in tiptap's view: a minimum width per column, so wide tables scroll.
+ */
+class EmailTableView implements NodeView {
+  node: ProseMirrorNode;
+  cellMinWidth: number;
+  dom: HTMLDivElement;
+  table: HTMLTableElement;
+  colgroup: HTMLTableColElement;
+  contentDOM: HTMLTableSectionElement;
+
+  constructor(node: ProseMirrorNode, cellMinWidth: number) {
+    this.node = node;
+    this.cellMinWidth = cellMinWidth;
+    this.dom = document.createElement('div');
+    this.dom.className = 'tableWrapper';
+    this.table = this.dom.appendChild(document.createElement('table'));
+    this.colgroup = this.table.appendChild(document.createElement('colgroup'));
+    this.render();
+    this.contentDOM = this.table.appendChild(document.createElement('tbody'));
+  }
+
+  update(node: ProseMirrorNode) {
+    if (node.type !== this.node.type) return false;
+    this.node = node;
+    this.render();
+    return true;
+  }
+
+  ignoreMutation(mutation: ViewMutationRecord) {
+    return (
+      mutation.type === 'attributes' &&
+      (mutation.target === this.table || this.colgroup.contains(mutation.target))
+    );
+  }
+
+  private render() {
+    const { attrs } = this.node;
+    // null: made in this editor, which draws it (CSS); a parsed table shows its own style
+    if (attrs.style) this.table.setAttribute('style', attrs.style);
+    else this.table.removeAttribute('style');
+    TABLE_ATTRIBUTES.forEach((name) => {
+      if (attrs[name]) this.table.setAttribute(name, attrs[name]);
+      else this.table.removeAttribute(name);
+    });
+    this.updateColumns();
+  }
+
+  private updateColumns() {
+    let totalWidth = 0;
+    let fixedWidth = true;
+    let nextDOM = this.colgroup.firstChild as HTMLTableColElement | null;
+    const row = this.node.firstChild;
+    if (row) {
+      for (let i = 0; i < row.childCount; i += 1) {
+        const { colspan, colwidth } = row.child(i).attrs;
+        for (let j = 0; j < colspan; j += 1) {
+          const width: number | undefined = colwidth?.[j];
+          const cssWidth = width ? `${width}px` : '';
+          totalWidth += width || this.cellMinWidth;
+          if (!width) fixedWidth = false;
+          if (!nextDOM) {
+            this.colgroup.appendChild(document.createElement('col')).style.width = cssWidth;
+          } else {
+            if (nextDOM.style.width !== cssWidth) nextDOM.style.width = cssWidth;
+            nextDOM = nextDOM.nextSibling as HTMLTableColElement | null;
+          }
+        }
+      }
+    }
+    while (nextDOM) {
+      const after = nextDOM.nextSibling as HTMLTableColElement | null;
+      nextDOM.remove();
+      nextDOM = after;
+    }
+    if (fixedWidth) {
+      this.table.style.width = `${totalWidth}px`;
+      this.table.style.minWidth = '';
+    } else {
+      // render() has just put back the table's own style, its own width included
+      this.table.style.minWidth = `${totalWidth}px`;
+    }
+  }
+}
 
 const CustomTable = Table.extend({
   addAttributes() {
@@ -304,6 +474,7 @@ const CustomTable = Table.extend({
         'border',
         'cellpadding',
         'cellspacing',
+        'background',
       ]),
     };
   },
@@ -644,10 +815,12 @@ export const createEditorExtensions = () => [
   CustomTextStyle,
   Color,
   EmailQuote,
+  EmailSignature,
   Div,
   InlineStyle,
+  FontTag,
   PreserveBodyStyle,
-  Link.configure({
+  StyledLink.configure({
     openOnClick: false,
     HTMLAttributes: {
       target: '_blank',
@@ -656,6 +829,8 @@ export const createEditorExtensions = () => [
   }),
   CustomTable.configure({
     resizable: true,
+    // Shows the table's own style and attributes while editing
+    View: EmailTableView as unknown as NodeView,
     // Matches the td/th min-width below; sets the table's min-width so it scrolls
     cellMinWidth: 100,
   }),
@@ -1111,7 +1286,7 @@ const ContentEditor = ({
   max-width: 100%;
 }
 
-.editor-content table {
+.editor-content table:not([data-signature] table) {
   border-collapse: collapse;
   margin: 12px 0;
   width: 100%;
@@ -1119,8 +1294,8 @@ const ContentEditor = ({
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-.editor-content table td,
-.editor-content table th {
+.editor-content table td:not([data-signature] td),
+.editor-content table th:not([data-signature] th) {
   border: 1px solid #ddd;
   padding: 8px;
   min-width: 100px;
@@ -1129,13 +1304,13 @@ const ContentEditor = ({
   transition: background-color 0.2s;
 }
 
-.editor-content table th {
+.editor-content table th:not([data-signature] th) {
   background-color: #f8f9fa;
   font-weight: 600;
   color: #333;
 }
 
-.editor-content table tr:hover td {
+.editor-content table tr:hover td:not([data-signature] td) {
   background-color: #f8f9fa;
 }
 
@@ -1144,7 +1319,7 @@ const ContentEditor = ({
 }
 
 /* Image styling */
-.editor-content img {
+.editor-content img:not([data-signature] img) {
   max-width: 100%;
   height: auto;
   border-radius: 4px;
@@ -1154,8 +1329,21 @@ const ContentEditor = ({
   display: inline-block;
 }
 
-.editor-content img:hover {
+.editor-content img:not([data-signature] img):hover {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/*
+ * The signature (and the signature editor in settings) keeps the look it was
+ * designed with: none of the grid, spacing and image styling above. The column
+ * minimum width only lets wide pasted tables scroll; a signature lays itself out.
+ */
+.editor-content [data-signature] table,
+[data-signature] .editor-content table {
+  min-width: 0 !important;
+}
+.editor-content [data-signature] img {
+  cursor: pointer;
 }
 
 .editor-content img.ProseMirror-selectednode {

@@ -41,6 +41,7 @@ import {
 import { useDropzone } from 'react-dropzone';
 import { formatComposedEmailData } from '../../utils/composedDataFormat';
 import { brokenImagesMessage } from '../../utils/inlineImages';
+import { wrapSignature } from '../../utils/signature';
 import EmailPriorityField from './EmailPriorityField';
 import ReadReceiptField from './ReadReceiptField';
 import { useDraftMail, useSendMail } from '../../hooks/useComposer';
@@ -993,7 +994,8 @@ const Composer = () => {
     const signatures = userSettings?.general?.signature || [];
     const selectedSignature = signatures.find((sig) => sig.name === selectedSignatureName);
 
-    return selectedSignature ? `<p><br><br></p>${selectedSignature.content}` : '';
+    // In its own block, so it keeps its look (utils/signature.ts)
+    return selectedSignature ? `<p><br><br></p>${wrapSignature(selectedSignature.content)}` : '';
   }, [userSettings?.general?.selected_signature, userSettings?.general?.signature]);
 
   // Initialize composer data with signature

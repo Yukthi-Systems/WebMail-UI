@@ -16,6 +16,7 @@
  */
 
 import { QUOTE_ATTR } from './emailQuote';
+import { SIGNATURE_ATTR } from './signature';
 
 // Same look as the composer's table CSS, so the email shows what was written
 const CELL_BORDER = 'border: 1px solid #ddd';
@@ -46,7 +47,7 @@ const addStyle = (element: Element, declarations: string[]) => {
  * (Excel, a web page) has no border of its own, so the email arrived without
  * one. Before sending, such tables get the same border the composer showed.
  *
- * Left as they are: quoted emails (a layout table must not gain borders),
+ * Left as they are: quoted emails and the signature (a layout table must not gain borders),
  * tables with images or tables inside (signatures, layouts), and tables whose
  * cells draw a border themselves (or `border="1"`).
  */
@@ -57,7 +58,7 @@ export const addMissingTableBorders = (html: string): string => {
   let changed = false;
 
   doc.querySelectorAll('table').forEach((table) => {
-    if (table.closest(`[${QUOTE_ATTR}], blockquote`)) return;
+    if (table.closest(`[${QUOTE_ATTR}], [${SIGNATURE_ATTR}], blockquote`)) return;
     if (table.querySelector('img, table')) return;
     // The table's own outer border (the composer adds one) still leaves the cells without lines
     if (Number(table.getAttribute('border')) > 0) return;

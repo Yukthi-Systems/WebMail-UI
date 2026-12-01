@@ -129,7 +129,11 @@ const SignatureModal = ({ isOpen, onClose, onSave, editingSignature }: Signature
             <label className="block text-sm font-bold text-[var(--gray-12)] mb-2">
               Signature Content <span className="text-[var(--red-11)]">*</span>
             </label>
-            <div className="border border-[var(--gray-5)] rounded-xl overflow-hidden bg-[var(--gray-2)]">
+            {/* data-signature: shown as in the composer, without the editor's table grid */}
+            <div
+              data-signature=""
+              className="border border-[var(--gray-5)] rounded-xl overflow-hidden bg-[var(--gray-2)]"
+            >
               <ContentEditor
                 value={signatureContent}
                 onChange={({ html }) => setSignatureContent(html)}
