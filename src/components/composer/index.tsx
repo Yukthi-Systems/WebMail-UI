@@ -40,6 +40,7 @@ import {
 } from './attachmentUtils';
 import { useDropzone } from 'react-dropzone';
 import { formatComposedEmailData } from '../../utils/composedDataFormat';
+import { brokenImagesMessage } from '../../utils/inlineImages';
 import EmailPriorityField from './EmailPriorityField';
 import ReadReceiptField from './ReadReceiptField';
 import { useDraftMail, useSendMail } from '../../hooks/useComposer';
@@ -584,6 +585,11 @@ const Composer = () => {
         isDraft,
         messageId: currentMsgId,
         readReceipt,
+        onBrokenImages: (count) =>
+          toast({
+            description: brokenImagesMessage(count, isDraft ? 'this draft' : 'this email'),
+            duration: 10000,
+          }),
       });
 
       const mutateFn = isDraft ? draftMutate : saveMutate;

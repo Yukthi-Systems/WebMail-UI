@@ -64,6 +64,7 @@ import ReadReceiptField from '../../composer/ReadReceiptField';
 import { generateMessageId, sendMailV2, type ComposerRequest } from '../../../api/composer';
 import { useDeleteMail } from '../../../hooks/useEmails';
 import { useToast } from '../../../hooks/useToast';
+import { brokenImagesMessage } from '../../../utils/inlineImages';
 import { userSettingsAtom } from '../../../state/settings';
 import { folderQuotaAtom } from '../../../state/folders';
 
@@ -794,6 +795,11 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
       priority: priority,
       isDraft,
       readReceipt,
+      onBrokenImages: (count) =>
+        toast({
+          description: brokenImagesMessage(count, isDraft ? 'this draft' : 'this email'),
+          duration: 10000,
+        }),
     });
 
     const mutateFn = isDraft ? draftMutate : sendMutate;

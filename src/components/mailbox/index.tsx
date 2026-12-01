@@ -44,9 +44,10 @@ const ContactView = lazy(() => import('../contacts'));
 
 const Mailbox = () => {
   const sidebarCollapsed = useAtomValue(sidebarCollapsedAtom);
-  const [clearSelectedEmail, setClearSelectedEmail] = useState<(() => void) | null>(null);
   // useRef instead of useState — storing a function in useState triggers React's
   // functional-update trap (it calls fn(prevState) instead of storing fn).
+  // Closes the open email; a folder click calls it, also for the folder already open
+  const clearSelectedEmailRef = useRef<(() => void) | null>(null);
   const clearEmailSelectionRef = useRef<(() => void) | null>(null);
   const [viewContact] = useAtom(viewContactModel);
   const userSettings = useAtomValue(userSettingsAtom);
@@ -83,10 +84,8 @@ const Mailbox = () => {
   const { panelSizes, updatePanelSize } = usePanelSizes();
 
   const handleFolderClick = useCallback(() => {
-    if (clearSelectedEmail) {
-      clearSelectedEmail();
-    }
-  }, [clearSelectedEmail]);
+    clearSelectedEmailRef.current?.();
+  }, []);
 
   const handleDragStart = useCallback((emailIds: number[], sourceFolder?: string) => {
     setDraggedEmails(emailIds);
@@ -220,7 +219,9 @@ const Mailbox = () => {
             </div>
             <div className="h-full">
               <EmailList
-                onRegisterClearCallback={setClearSelectedEmail}
+                onRegisterClearCallback={(fn) => {
+                  clearSelectedEmailRef.current = fn;
+                }}
                 onRegisterClearSelectionCallback={(fn) => {
                   clearEmailSelectionRef.current = fn;
                 }}
@@ -249,7 +250,9 @@ const Mailbox = () => {
             )}
             <div className="flex-1 overflow-hidden">
               <EmailList
-                onRegisterClearCallback={setClearSelectedEmail}
+                onRegisterClearCallback={(fn) => {
+                  clearSelectedEmailRef.current = fn;
+                }}
                 onRegisterClearSelectionCallback={(fn) => {
                   clearEmailSelectionRef.current = fn;
                 }}

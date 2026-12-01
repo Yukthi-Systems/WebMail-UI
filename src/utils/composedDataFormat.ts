@@ -19,6 +19,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Attachment, ComposerRequest, EmailAddressObject } from '../api/composer';
 import type { ComposedEmailData, EmailAddress, EmailAttachment } from '../state/composer';
 import { generateMessageId } from '../api/composer';
+import { forEachDataImage } from './inlineImages';
 
 /** Parses "Name <email>" format into EmailAddressObject. */
 const parseEmailAddress = (emailStr: string): EmailAddressObject => {
@@ -68,64 +69,47 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/bmp': 'bmp',
 };
 
+/**
+ * Moves the data: images out of the HTML into inline attachments (cid:).
+ * Damaged images are left out (see utils/inlineImages); `removed` counts them.
+ */
 const processInlineAttachments = (htmlContent: string) => {
   // Safety check
-  if (!htmlContent || !htmlContent.includes('data:image/')) {
+  if (!htmlContent || !/data:/i.test(htmlContent)) {
     return {
       processedHtml: htmlContent,
       inlineAttachments: [] as InlineAttachment[],
+      removed: 0,
     };
   }
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(htmlContent, 'text/html');
-  const images = doc.querySelectorAll('img');
   const inlineAttachments: InlineAttachment[] = [];
 
-  images.forEach((img) => {
-    const src = img.getAttribute('src');
+  const removed = forEachDataImage(doc, (img, { mimeType, data }) => {
+    const extension = MIME_TO_EXT[mimeType] || mimeType.split('/')[1]?.split('+')[0] || 'png';
+    const contentId = `inline-${uuidv4()}`;
+    const filename = `image-${Date.now()}-${Math.floor(Math.random() * 1000)}.${extension}`;
 
-    if (src && src.startsWith('data:image/')) {
-      // UPDATED REGEX: Matches 'image/svg+xml' and other complex types
-      // Group 1: Full Mime (image/png)
-      // Group 2: Data (Base64 string)
-      const match = src.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+    inlineAttachments.push({
+      data,
+      mime_type: mimeType,
+      content_id: contentId,
+      filename,
+    });
 
-      if (match) {
-        const mimeType = match[1]; // e.g. "image/jpeg"
-        const base64Data = match[2];
+    img.setAttribute('src', `cid:${contentId}`);
 
-        // 2. Safe Extension Logic
-        const extension = MIME_TO_EXT[mimeType] || mimeType.split('/')[1] || 'png';
-
-        const contentId = `inline-${uuidv4()}`;
-        // Ensure strictly safe filename
-        const filename = `image-${Date.now()}-${Math.floor(Math.random() * 1000)}.${extension}`;
-
-        inlineAttachments.push({
-          data: base64Data,
-          mime_type: mimeType,
-          content_id: contentId,
-          filename: filename,
-        });
-
-        // Replace src
-        img.setAttribute('src', `cid:${contentId}`);
-
-        // Cleanup editor attributes
-        img.removeAttribute('contenteditable');
-        img.removeAttribute('draggable');
-
-        // 3. (Optional but Recommended) Ensure the style string wasn't mangled by the Parser
-        // If your editor specifically set 'width', ensure it's still clean.
-        // The DOMParser usually preserves the 'width' attribute fine.
-      }
-    }
+    // Cleanup editor attributes
+    img.removeAttribute('contenteditable');
+    img.removeAttribute('draggable');
   });
 
   return {
     processedHtml: doc.body.innerHTML,
     inlineAttachments,
+    removed,
   };
 };
 
@@ -138,6 +122,8 @@ export const formatComposedEmailData = (
     isDraft?: boolean;
     messageId?: string;
     readReceipt?: boolean;
+    /** Damaged images were left out of the email; tell the user */
+    onBrokenImages?: (count: number) => void;
   }
 ): ComposerRequest & { in_line_attachments: InlineAttachment[] } => {
   // Extend return type
@@ -173,7 +159,8 @@ export const formatComposedEmailData = (
       : undefined;
 
   // --- NEW LOGIC: Process Inline Images ---
-  const { processedHtml, inlineAttachments } = processInlineAttachments(composed.html);
+  const { processedHtml, inlineAttachments, removed } = processInlineAttachments(composed.html);
+  if (removed > 0) options?.onBrokenImages?.(removed);
 
   return {
     from_id,

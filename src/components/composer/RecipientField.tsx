@@ -17,7 +17,7 @@
 
 import { authHeaders } from '../../api/session';
 import { Box, Flex, IconButton, Text, TextField } from '@radix-ui/themes';
-import { useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { useRef, useState, useEffect, useId, forwardRef, useImperativeHandle } from 'react';
 import { type EmailAddress } from '../../state/composer';
 import { FaX, FaCheck } from 'react-icons/fa6';
 import { addressParser } from 'postal-mime';
@@ -55,6 +55,15 @@ const parseEmailInput = (input: string): EmailAddress | null => {
   return { name, address };
 };
 
+/*
+ * Dragging a chip from one field to another (To → Cc, ...). The chip in flight
+ * is kept here, not only in dataTransfer, so the field it came from removes it
+ * only when another recipient field took it (not when it was dropped on the
+ * editor or outside the window).
+ */
+const CHIP_DRAG_TYPE = 'application/x-webmail-recipient';
+let activeChipDrag: { fieldId: string; recipient: EmailAddress; moved: boolean } | null = null;
+
 const isValidEmail = (email: string): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
@@ -78,11 +87,16 @@ const Chip = ({
   emailAddress,
   onRemove,
   onEdit,
+  onDragStart,
+  onDragEnd,
 }: {
   emailAddress: EmailAddress;
   onRemove: () => void;
   onEdit: (updated: EmailAddress) => void;
+  onDragStart: (e: React.DragEvent) => void;
+  onDragEnd: () => void;
 }) => {
+  const [isDragging, setIsDragging] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -200,9 +214,20 @@ const Chip = ({
         borderRadius: 99,
         maxWidth: 200,
         gap: 4,
-        transition: 'background 0.15s',
+        transition: 'background 0.15s, opacity 0.15s',
+        cursor: 'grab',
+        opacity: isDragging ? 0.4 : 1,
       }}
-      title={fullLabel}
+      title={`${fullLabel}\nDrag to move to another field`}
+      draggable
+      onDragStart={(e) => {
+        setIsDragging(true);
+        onDragStart(e);
+      }}
+      onDragEnd={() => {
+        setIsDragging(false);
+        onDragEnd();
+      }}
     >
       <Avatar name={emailAddress.name || ''} email={emailAddress.address} size={18} />
       <Text
@@ -344,6 +369,8 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
       valueRef.current = value;
     }, [value]);
 
+    const [isDropTarget, setIsDropTarget] = useState(false);
+    const dragFieldId = useId();
     const fieldId = `email-composer-${label.toLowerCase()}-field`;
     const fieldName = `composer_${label.toLowerCase()}_recipients`;
 
@@ -366,7 +393,7 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
         if (debouncedInput.trim().length > 0) {
           try {
             const response1 = await fetch(
-              `${API_URL}/contacts/search?partial_email=${debouncedInput}`,
+              `${API_URL}/contacts/search?partial_email=${encodeURIComponent(debouncedInput.trim())}`,
               {
                 method: 'GET',
                 credentials: 'include',
@@ -629,6 +656,52 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
       updated_list[index] = updated;
       onChange(updated_list);
     };
+    /* ── Drag a chip to another field ── */
+    const handleChipDragStart = (e: React.DragEvent, recipient: EmailAddress) => {
+      activeChipDrag = { fieldId: dragFieldId, recipient, moved: false };
+      e.dataTransfer.effectAllowed = 'move';
+      // Firefox only starts a drag that carries data
+      e.dataTransfer.setData(CHIP_DRAG_TYPE, recipient.address);
+    };
+
+    const handleChipDragEnd = () => {
+      const drag = activeChipDrag;
+      activeChipDrag = null;
+      if (!drag?.moved || drag.fieldId !== dragFieldId) return;
+      const address = drag.recipient.address.toLowerCase();
+      onChange(valueRef.current.filter((c) => c.address.toLowerCase() !== address));
+    };
+
+    /** A chip from another recipient field is being dragged */
+    const isForeignChipDrag = (e: React.DragEvent) =>
+      e.dataTransfer.types.includes(CHIP_DRAG_TYPE) &&
+      !!activeChipDrag &&
+      activeChipDrag.fieldId !== dragFieldId;
+
+    const handleDragOver = (e: React.DragEvent) => {
+      if (!isForeignChipDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (!isDropTarget) setIsDropTarget(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent) => {
+      // Moving over a chip inside this field is not leaving it
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      setIsDropTarget(false);
+    };
+
+    const handleDrop = (e: React.DragEvent) => {
+      setIsDropTarget(false);
+      if (!isForeignChipDrag(e) || !activeChipDrag) return;
+      e.preventDefault();
+      const { recipient } = activeChipDrag;
+      // Already here: it is still taken out of the other field (no duplicate)
+      const added = newRecipients([recipient]);
+      if (added.length) onChange([...valueRef.current, ...added]);
+      activeChipDrag.moved = true;
+    };
+
     const isSuggestionSelected = (email: string) =>
       value.some((item) => item.address.toLowerCase() === email.toLowerCase());
 
@@ -649,7 +722,13 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
           }
         `}</style>
 
-        <form autoComplete="off" onSubmit={(e) => e.preventDefault()}>
+        <form
+          autoComplete="off"
+          onSubmit={(e) => e.preventDefault()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
           <Flex
             direction="row"
             align="center"
@@ -657,16 +736,20 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
             style={{
               borderBottom: validationError
                 ? '1.5px solid var(--red-8)'
-                : isFocused
+                : isDropTarget || isFocused
                   ? '1.5px solid var(--accent-8)'
                   : '1.5px solid transparent',
               padding: '3px 10px',
               minHeight: 32,
               gap: 5,
               transition: 'border-color 0.2s ease, background 0.2s ease',
+              outline: isDropTarget ? '1.5px dashed var(--accent-8)' : 'none',
+              outlineOffset: -1,
               backgroundColor: validationError
                 ? 'var(--red-2)'
-                : isFocused
+                : isDropTarget
+                  ? 'var(--accent-2)'
+                  : isFocused
                   ? 'var(--gray-2)'
                   : 'transparent',
               borderRadius: '6px 6px 0 0',
@@ -683,6 +766,8 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
                   emailAddress={emailAddress}
                   onRemove={() => handleRemove(idx)}
                   onEdit={(updated) => handleEdit(idx, updated)}
+                  onDragStart={(e) => handleChipDragStart(e, emailAddress)}
+                  onDragEnd={handleChipDragEnd}
                 />
               </div>
             ))}

@@ -19,6 +19,7 @@
 import { useState, useEffect } from 'react';
 import { FaTimes, FaSave } from 'react-icons/fa';
 import ContentEditor from '../../composer/contentEditor';
+import { brokenImagesMessage, cleanDataImages } from '../../../utils/inlineImages';
 
 type Signature = {
   name: string;
@@ -35,8 +36,11 @@ type SignatureModalProps = {
 const SignatureModal = ({ isOpen, onClose, onSave, editingSignature }: SignatureModalProps) => {
   const [signatureName, setSignatureName] = useState('');
   const [signatureContent, setSignatureContent] = useState('');
+  // Damaged images were just removed; shown until the next save or close
+  const [imageWarning, setImageWarning] = useState('');
 
   useEffect(() => {
+    setImageWarning('');
     if (editingSignature) {
       setSignatureName(editingSignature.name);
       setSignatureContent(editingSignature.content);
@@ -52,13 +56,26 @@ const SignatureModal = ({ isOpen, onClose, onSave, editingSignature }: Signature
       return;
     }
 
-    onSave({ name: signatureName.trim(), content: signatureContent });
+    // A damaged image (often a logo pasted from Word or Outlook) is invisible
+    // here but used to stop every email it was added to from sending.
+    // Repair what can be repaired; remove the rest and let the user check.
+    const { html: content, removed } = cleanDataImages(signatureContent);
+    if (removed > 0) {
+      setSignatureContent(content);
+      setImageWarning(
+        `${brokenImagesMessage(removed, 'this signature')} Check the signature, then save again.`
+      );
+      return;
+    }
+
+    onSave({ name: signatureName.trim(), content });
     handleClose();
   };
 
   const handleClose = () => {
     setSignatureName('');
     setSignatureContent('');
+    setImageWarning('');
     onClose();
   };
 
@@ -119,6 +136,15 @@ const SignatureModal = ({ isOpen, onClose, onSave, editingSignature }: Signature
               />
             </div>
           </div>
+
+          {imageWarning && (
+            <div
+              role="alert"
+              className="px-3 py-2 rounded-lg border border-[var(--amber-7)] bg-[var(--amber-3)] text-[var(--amber-11)] text-sm"
+            >
+              {imageWarning}
+            </div>
+          )}
 
           {/* Content Stats */}
           <div className="flex items-center gap-4 text-xs text-[var(--gray-10)] pt-2 border-t border-[var(--gray-5)]">

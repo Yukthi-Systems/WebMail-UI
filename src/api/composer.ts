@@ -21,6 +21,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { fetchWithAuth } from './fetchWrapper.ts';
 import { addMissingTableBorders } from '../utils/tableBorders.ts';
 import { breakLongHtmlLines } from '../utils/emailLines.ts';
+import { decodeBase64 } from '../utils/inlineImages.ts';
 
 export type EmailAddressObject = {
   email?: string;
@@ -57,11 +58,43 @@ export type ComposerRequest = {
   draft_message_id?: string;
 };
 
-function base64ToBlob(base64: string, mimeType = 'application/octet-stream'): Blob {
-  const bytes = atob(base64);
-  const buffer = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i++) buffer[i] = bytes.charCodeAt(i);
-  return new Blob([buffer], { type: mimeType });
+/** Null when the data can't be decoded (never throws, unlike atob). */
+function base64ToBlob(base64: string, mimeType = 'application/octet-stream'): Blob | null {
+  const bytes = decodeBase64(base64);
+  return bytes ? new Blob([bytes], { type: mimeType }) : null;
+}
+
+/**
+ * Adds the attachments and inline images to the form. A file the user
+ * attached that can't be read stops with a clear message (it must not go
+ * missing silently); a damaged inline image is left out, so it never blocks
+ * the send.
+ */
+function appendFiles(
+  formData: FormData,
+  attachments: Attachment[] = [],
+  inlineAttachments: Attachment[] = []
+) {
+  for (const att of attachments) {
+    if (!att.data) continue;
+    const blob = base64ToBlob(att.data, att.mime_type || 'application/octet-stream');
+    if (!blob) {
+      throw new Error(
+        `The attachment "${att.filename}" could not be read. Remove it and attach it again.`
+      );
+    }
+    formData.append('attachments', blob, att.filename);
+  }
+
+  for (const att of inlineAttachments) {
+    if (!att.data) continue;
+    const blob = base64ToBlob(att.data, att.mime_type || 'application/octet-stream');
+    if (!blob) {
+      console.warn('Left out an inline image that could not be read:', att.content_id);
+      continue;
+    }
+    formData.append('in_line_attachments', blob, att.content_id);
+  }
 }
 
 export const sendMailV2 = async (composedData: ComposerRequest): Promise<void> => {
@@ -87,25 +120,7 @@ export const sendMailV2 = async (composedData: ComposerRequest): Promise<void> =
   const formData = new FormData();
   formData.append('data', JSON.stringify(dataJson));
 
-  for (const att of attachments) {
-    if (att.data) {
-      formData.append(
-        'attachments',
-        base64ToBlob(att.data, att.mime_type || 'application/octet-stream'),
-        att.filename
-      );
-    }
-  }
-
-  for (const att of in_line_attachments) {
-    if (att.data) {
-      formData.append(
-        'in_line_attachments',
-        base64ToBlob(att.data, att.mime_type || 'application/octet-stream'),
-        att.content_id
-      );
-    }
-  }
+  appendFiles(formData, attachments, in_line_attachments);
 
   const res = await fetchWithAuth(`${API_URL}/email/send`, {
     method: 'POST',
@@ -175,25 +190,7 @@ export const draftMail = async (composerData: ComposerRequest): Promise<void> =>
   const formData = new FormData();
   formData.append('data', JSON.stringify(FinalComposedData));
 
-  for (const att of FinalComposedData.attachments) {
-    if (att.data) {
-      formData.append(
-        'attachments',
-        base64ToBlob(att.data, att.mime_type || 'application/octet-stream'),
-        att.filename
-      );
-    }
-  }
-
-  for (const att of FinalComposedData.in_line_attachments) {
-    if (att.data) {
-      formData.append(
-        'in_line_attachments',
-        base64ToBlob(att.data, att.mime_type || 'application/octet-stream'),
-        att.content_id
-      );
-    }
-  }
+  appendFiles(formData, FinalComposedData.attachments, FinalComposedData.in_line_attachments);
 
   const res = await fetchWithAuth(`${API_URL}/email/draft`, {
     method: 'POST',

@@ -20,6 +20,7 @@
 
 import { decodeWords } from 'postal-mime';
 import { splitAddressList } from './emailUtils';
+import { forEachDataImage } from './inlineImages';
 
 // ────────────────────────────────────────────────
 // ────────────────────────────────────────────────
@@ -494,36 +495,35 @@ export const htmlToPlainText = (html: string): string => {
     .trim();
 };
 
+/**
+ * Moves the data: images out of the HTML into inline attachments (cid:).
+ * Damaged images are left out (see utils/inlineImages); `removed` counts them.
+ */
 export const processOutgoingHtml = (htmlContent: string) => {
-  if (!htmlContent) return { html: '', inlineAttachments: [] };
+  if (!htmlContent) return { html: '', inlineAttachments: [], removed: 0 };
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(htmlContent, 'text/html');
-  const images = doc.querySelectorAll('img');
   const inlineAttachments: EmailAttachmentPayload[] = [];
 
-  images.forEach((img) => {
-    const src = img.getAttribute('src');
-    if (src?.startsWith('data:')) {
-      const uniqueId = generateUniqueId();
-      const [meta, data] = src.split(',');
-      const mimeMatch = meta.match(/:(.*?);/);
-      const mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
+  const removed = forEachDataImage(doc, (img, { mimeType, data }) => {
+    const uniqueId = generateUniqueId();
+    const extension = mimeType.split('/')[1]?.split('+')[0] || 'png';
 
-      inlineAttachments.push({
-        data,
-        mime_type: mimeType,
-        content_id: uniqueId,
-        filename: `embedded-${uniqueId}.${mimeType.split('/')[1] || 'png'}`,
-      });
+    inlineAttachments.push({
+      data,
+      mime_type: mimeType,
+      content_id: uniqueId,
+      filename: `embedded-${uniqueId}.${extension}`,
+    });
 
-      img.setAttribute('src', `cid:${uniqueId}`);
-    }
+    img.setAttribute('src', `cid:${uniqueId}`);
   });
 
   return {
     html: doc.body.innerHTML,
     inlineAttachments,
+    removed,
   };
 };
 
@@ -605,11 +605,18 @@ export const formatComposedEmailData = (
     priority: EmailPriority;
     isDraft: boolean;
     readReceipt?: boolean;
+    /** Damaged images were left out of the email; tell the user */
+    onBrokenImages?: (count: number) => void;
   }
 ) => {
   const { folder_path, isDraft } = options;
 
-  const { html: processedHtml, inlineAttachments } = processOutgoingHtml(data.html || '');
+  const {
+    html: processedHtml,
+    inlineAttachments,
+    removed,
+  } = processOutgoingHtml(data.html || '');
+  if (removed > 0) options.onBrokenImages?.(removed);
 
   const to = Array.isArray(data.to)
     ? data.to.map((a) => ({ name: a.name || '', email: a.address || '' }))

@@ -34,6 +34,8 @@ import { sessionTokenAtom } from '../../../../state/auth';
 import { API_URL } from '../../../../api/config';
 
 const MAX_VISIBLE_BADGES = 2;
+// From/To suggestions start at this many letters (fewer gives too many matches)
+const MIN_SUGGESTION_CHARS = 3;
 
 // Contact search suggestion — a different, narrower shape than utils/contact.ts's
 // Contact (that one's for the bulk contact CRUD endpoints; this is /contacts/search).
@@ -92,13 +94,23 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ className = '' }) => {
   const sessionToken = useAtomValue(sessionTokenAtom);
   const [activeIndex, setActiveIndex] = useState(-1);
 
+  // Suggestions start at this many letters; fewer shows a hint instead
+  const typedLength = emailValue.trim().length;
+  const lettersNeeded = Math.max(0, MIN_SUGGESTION_CHARS - typedLength);
+  // The query the current suggestions belong to (null while one is loading)
+  const [suggestionsFor, setSuggestionsFor] = useState<string | null>(null);
+
   // Fetch email suggestions
   useEffect(() => {
+    const term = debouncedEmailValue.trim();
+    // A slow reply can land after a newer one; ignore stale ones
+    let cancelled = false;
     const fetchSuggestions = async () => {
-      if (debouncedEmailValue && debouncedEmailValue.length > 2) {
+      if (term.length >= MIN_SUGGESTION_CHARS) {
+        setSuggestionsFor(null);
         try {
           const response1 = await fetch(
-            `${API_URL}/contacts/search?partial_email=${debouncedEmailValue}`,
+            `${API_URL}/contacts/search?partial_email=${encodeURIComponent(term)}`,
             {
               method: 'GET',
               credentials: 'include',
@@ -124,18 +136,39 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ className = '' }) => {
             }
           });
 
+          if (cancelled) return;
           setSuggestions(mergedContacts);
+          setSuggestionsFor(term);
           setActiveIndex(-1);
         } catch (error) {
+          if (cancelled) return;
           console.error('Failed to fetch suggestions:', error);
+          setSuggestions([]);
+          setSuggestionsFor(null);
         }
       } else {
         setSuggestions([]);
+        setSuggestionsFor(null);
         setActiveIndex(-1);
       }
     };
     fetchSuggestions();
+    return () => {
+      cancelled = true;
+    };
   }, [debouncedEmailValue, sessionToken]);
+
+  // Shown under the From/To box when there are no suggestions to list
+  const suggestionHint = !isEmailFocused
+    ? null
+    : typedLength > 0 && lettersNeeded > 0
+      ? `Type ${lettersNeeded} more letter${lettersNeeded === 1 ? '' : 's'} to see suggestions`
+      : typedLength >= MIN_SUGGESTION_CHARS &&
+          suggestions.length === 0 &&
+          suggestionsFor !== null &&
+          suggestionsFor === emailValue.trim()
+        ? 'No matching contacts. Press Enter to search anyway'
+        : null;
 
   const handleSelectSuggestion = (email: string) => {
     const newFilters = {
@@ -463,6 +496,16 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ className = '' }) => {
               >
                 <FaXmark size={12} />
               </button>
+            )}
+
+            {/* Hint: how many more letters before suggestions, or no match */}
+            {suggestionHint && suggestions.length === 0 && (
+              <div
+                role="status"
+                className="absolute top-[calc(100%+12px)] right-0 w-80 bg-[var(--color-panel-solid)] border border-[var(--gray-6)] rounded-lg shadow-xl z-[10000] px-3 py-2 text-xs text-[var(--gray-10)]"
+              >
+                {suggestionHint}
+              </div>
             )}
 
             {/* Suggestions dropdown */}
