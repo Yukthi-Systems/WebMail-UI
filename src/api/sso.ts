@@ -31,6 +31,8 @@ import { API_URL } from './config';
 import { LoginError, type LoginResponse } from './auth';
 
 export const SSO_URL = API_CONFIG.ssoURL;
+// session, refresh and logout go to the API host, not the SSO pages
+export const SSO_API_URL = API_CONFIG.ssoApiURL;
 export const SSO_APP_ID = API_CONFIG.ssoAppId;
 
 // Added to the return URL when the popup was blocked and the whole page went to
@@ -179,7 +181,7 @@ export const loginWithSso = async (): Promise<LoginResponse> => {
  */
 export const loadSsoProfile = async (): Promise<SsoProfile | null> => {
   try {
-    const profile = toSsoProfile(await validateSession(SSO_URL));
+    const profile = toSsoProfile(await validateSession(SSO_API_URL));
     if (profile) webmailStore.set(ssoProfileAtom, profile);
     return profile;
   } catch (err) {
@@ -220,7 +222,7 @@ export const refreshSsoSessionIfDue = async (): Promise<void> => {
   refreshInFlight = true;
   try {
     // null: no SSO session to extend (it can only be replaced by signing in again)
-    const result = await refreshSession(SSO_URL);
+    const result = await refreshSession(SSO_API_URL);
     markSsoSessionFresh();
     if (!result) console.warn('[SSO] No active SSO session to refresh');
   } catch (err) {

@@ -27,10 +27,14 @@ declare global {
       VITE_PASSWORD_RESET_URL?: string;
       VITE_BUILD_ID?: string;
       VITE_SSO_URL?: string;
+      VITE_SSO_API_URL?: string;
       VITE_SSO_APP_ID?: string;
     };
   }
 }
+
+const SSO_URL =
+  window._env_?.VITE_SSO_URL || import.meta.env.VITE_SSO_URL || 'https://sso.test.yukthi.net';
 
 export const API_CONFIG = {
   // Check runtime , fallback to Vite build-time env
@@ -47,9 +51,13 @@ export const API_CONFIG = {
     window._env_?.VITE_PASSWORD_RESET_URL ||
     import.meta.env.VITE_PASSWORD_RESET_URL ||
     'https://admin.mailservice25.com/reset/admin?mode=identity',
-  // Single sign-on service, and this app's id registered in it
-  ssoURL:
-    window._env_?.VITE_SSO_URL || import.meta.env.VITE_SSO_URL || 'https://sso.test.yukthi.net',
+  // Single sign-on service (its pages: login popup), and this app's id registered in it
+  ssoURL: SSO_URL,
+  // The SSO service's API (session, refresh, logout): a separate host from its pages
+  ssoApiURL:
+    window._env_?.VITE_SSO_API_URL ||
+    import.meta.env.VITE_SSO_API_URL ||
+    SSO_URL.replace('://sso.', '://sso-api.'),
   ssoAppId: window._env_?.VITE_SSO_APP_ID || import.meta.env.VITE_SSO_APP_ID || 'webmail',
   // Deployed build (from env-config.js) vs the build of the running code
   serverBuildId: window._env_?.VITE_BUILD_ID || '',

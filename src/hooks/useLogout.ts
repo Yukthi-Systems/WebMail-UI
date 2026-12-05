@@ -19,7 +19,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ssoLogout } from '@rjyspl/phoenix-sso-react';
 import { logout } from '../api/auth.ts';
 import { clearSession } from '../api/session';
-import { SSO_URL } from '../api/sso';
+import { SSO_API_URL } from '../api/sso';
 import { loginMethodAtom } from '../state/auth';
 import { webmailStore } from '../store';
 
@@ -32,7 +32,7 @@ export function useLogout() {
       await logout().catch(() => undefined);
       // Only an SSO login ends the SSO session (it also signs out of the other apps)
       if (signedInWithSso) {
-        await ssoLogout(SSO_URL).catch((err) => console.error('SSO logout failed', err));
+        await ssoLogout(SSO_API_URL).catch((err) => console.error('SSO logout failed', err));
       }
       clearSession();
       localStorage.clear();
