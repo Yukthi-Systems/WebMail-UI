@@ -25,6 +25,7 @@ import ControlMenu from './ControlMenu';
 import TableMenu from './TableMenu';
 import ImageMenu from './ImageMenu';
 import AdvancedMenu from './AdvancedMenu';
+import TextColorMenu from './TextColorMenu';
 import LinkMenu from './LinkMenu';
 import FontFamilySelect from './FontFamilySelect';
 import { userSettingsAtom } from '../../../../state/settings';
@@ -98,6 +99,7 @@ const MenuBar = ({ editor, afterFont }: MenuBarProps) => {
           {afterFont}
           <Separator orientation="vertical" className="hidden sm:block" />
           <FormattingMenu editor={editor} />
+          <TextColorMenu editor={editor} />
           <Separator orientation="vertical" className="hidden sm:block" />
           <LinkMenu editor={editor} />
           {show_insert_table_button && (
