@@ -38,6 +38,13 @@ echo "  VITE_PASSWORD_RESET_URL: \"${VITE_PASSWORD_RESET_URL}\"," >> ./dist/env-
 echo "  VITE_SSO_URL: \"${VITE_SSO_URL:-https://sso.test.yukthi.net}\"," >> ./dist/env-config.js
 echo "  VITE_SSO_API_URL: \"${VITE_SSO_API_URL}\"," >> ./dist/env-config.js
 echo "  VITE_SSO_APP_ID: \"${VITE_SSO_APP_ID:-webmail}\"," >> ./dist/env-config.js
+# Calendar app linked from the left menu
+echo "  VITE_CALENDAR_URL: \"${VITE_CALENDAR_URL}\"," >> ./dist/env-config.js
+# Video meetings app linked from the left menu
+echo "  VITE_MEET_URL: \"${VITE_MEET_URL}\"," >> ./dist/env-config.js
+# Chat and Files apps linked from the left menu
+echo "  VITE_CHAT_URL: \"${VITE_CHAT_URL}\"," >> ./dist/env-config.js
+echo "  VITE_FILES_URL: \"${VITE_FILES_URL}\"," >> ./dist/env-config.js
 # Build id, used by the UI to detect an old cached build
 echo "  VITE_BUILD_ID: \"$(cat ./dist/build-id 2>/dev/null)\"," >> ./dist/env-config.js
 

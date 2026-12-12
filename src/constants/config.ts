@@ -29,6 +29,10 @@ declare global {
       VITE_SSO_URL?: string;
       VITE_SSO_API_URL?: string;
       VITE_SSO_APP_ID?: string;
+      VITE_CALENDAR_URL?: string;
+      VITE_MEET_URL?: string;
+      VITE_CHAT_URL?: string;
+      VITE_FILES_URL?: string;
     };
   }
 }
@@ -59,6 +63,13 @@ export const API_CONFIG = {
     import.meta.env.VITE_SSO_API_URL ||
     SSO_URL.replace('://sso.', '://sso-api.'),
   ssoAppId: window._env_?.VITE_SSO_APP_ID || import.meta.env.VITE_SSO_APP_ID || 'webmail',
+  // Calendar app, opened from the left menu (hidden when not set)
+  calendarURL: window._env_?.VITE_CALENDAR_URL || import.meta.env.VITE_CALENDAR_URL || '',
+  // Video meetings app, opened from the left menu (hidden when not set)
+  meetURL: window._env_?.VITE_MEET_URL || import.meta.env.VITE_MEET_URL || '',
+  // Chat and Files apps, opened from the left menu (hidden when not set)
+  chatURL: window._env_?.VITE_CHAT_URL || import.meta.env.VITE_CHAT_URL || '',
+  filesURL: window._env_?.VITE_FILES_URL || import.meta.env.VITE_FILES_URL || '',
   // Deployed build (from env-config.js) vs the build of the running code
   serverBuildId: window._env_?.VITE_BUILD_ID || '',
   bundleBuildId: typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : '',

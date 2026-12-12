@@ -20,6 +20,9 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { FaMailBulk } from 'react-icons/fa';
 import {
   HiOutlineUsers,
+  HiOutlineCalendarDays,
+  HiOutlineChatBubbleLeftRight,
+  HiOutlineFolder,
   HiOutlineVideoCamera,
   HiOutlineCog6Tooth,
   HiOutlineQuestionMarkCircle,
@@ -37,14 +40,20 @@ import { leftNavHoverAtom, leftNavTourSeenAtom, leftNavVisibleAtom } from '../..
 import { useToast } from '../../hooks/useToast';
 import { TourTip } from './TourTips';
 import { getCompanySlugFromPath } from '../../utils/routeUtils';
+import { API_CONFIG } from '../../constants/config';
 
 interface NavigationItem {
   id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   path: string;
+  /** Unread count: shown as a red dot */
   badge?: number;
+  /** Short text badge, e.g. "New" */
+  tag?: string;
   matchPattern?: string;
+  /** Another app: opens in a new tab */
+  external?: boolean;
 }
 
 const LeftNavigation = () => {
@@ -116,7 +125,43 @@ const LeftNavigation = () => {
       badge: unreadCountEmails,
     },
     { id: 'contacts', label: 'Contacts', icon: HiOutlineUsers, path: `${p}/contacts` },
-    { id: 'video', label: 'Video', icon: HiOutlineVideoCamera, path: `${p}/video` },
+    ...(API_CONFIG.calendarURL
+      ? [
+          {
+            id: 'calendar',
+            label: 'Calendar',
+            icon: HiOutlineCalendarDays,
+            path: API_CONFIG.calendarURL,
+            external: true,
+            tag: 'New',
+          },
+        ]
+      : []),
+    ...(API_CONFIG.meetURL
+      ? [{ id: 'video', label: 'Video', icon: HiOutlineVideoCamera, path: `${p}/video` }]
+      : []),
+    ...(API_CONFIG.chatURL
+      ? [
+          {
+            id: 'chat',
+            label: 'Chat',
+            icon: HiOutlineChatBubbleLeftRight,
+            path: API_CONFIG.chatURL,
+            external: true,
+          },
+        ]
+      : []),
+    ...(API_CONFIG.filesURL
+      ? [
+          {
+            id: 'files',
+            label: 'Files',
+            icon: HiOutlineFolder,
+            path: API_CONFIG.filesURL,
+            external: true,
+          },
+        ]
+      : []),
     { id: 'settings', label: 'Settings', icon: HiOutlineCog6Tooth, path: `${p}/settings` },
     { id: 'help', label: 'Help', icon: HiOutlineQuestionMarkCircle, path: `${p}/help` },
   ];
@@ -314,12 +359,17 @@ const LeftNavigation = () => {
               {navigationItems.map((item) => {
                 const Icon = item.icon;
                 const matchPath = item.matchPattern || item.path;
-                const isActive = currentPath.startsWith(matchPath);
+                const isActive = !item.external && currentPath.startsWith(matchPath);
+                // Another app (e.g. Calendar) is a plain link in a new tab, not a route
+                const NavLink = item.external ? 'a' : Link;
+                const linkProps = item.external
+                  ? { href: item.path, target: '_blank', rel: 'noopener noreferrer' }
+                  : { to: item.path };
 
                 return (
-                  <Link
+                  <NavLink
                     key={item.id}
-                    to={item.path}
+                    {...(linkProps as { to: string })}
                     className={`
                       block w-full py-2 px-1 ml-1 mr-1 transition-all duration-200 group relative
                       ${
@@ -334,6 +384,11 @@ const LeftNavigation = () => {
                     {item.badge !== undefined && item.badge > 0 && (
                       <div className="absolute top-1 right-3 w-2 h-2 bg-[var(--red-9)] rounded-full z-20" />
                     )}
+                    {item.tag && (
+                      <span className="absolute -top-1 right-0 px-1 rounded-full bg-[var(--accent-9)] text-[var(--accent-contrast)] text-[8px] font-semibold leading-[12px] uppercase z-20 pointer-events-none">
+                        {item.tag}
+                      </span>
+                    )}
                     {!isSidebarExpandedOnMobile && (
                       <div className="absolute left-full ml-1 px-2 py-1 bg-black text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 top-1/2 -translate-y-1/2">
                         {item.label}
@@ -347,7 +402,7 @@ const LeftNavigation = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-3)] to-transparent rounded-l-full opacity-30 -z-10" />
                       </>
                     )}
-                  </Link>
+                  </NavLink>
                 );
               })}
             </div>
