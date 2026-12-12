@@ -27,6 +27,8 @@ import {
 } from '../api/mailbox';
 import { HttpError } from '../api/fetchWrapper';
 import { emailAttachmentCacheKey, emailViewCacheKey } from '../utils/emailCache';
+import { isTnefAttachment, unpackTnefBase64 } from '../utils/tnef';
+import { normalizeMimeType } from '../components/common/attachmentPreview/previewUtils';
 
 export { emailAttachmentCacheKey, emailViewCacheKey };
 
@@ -147,9 +149,14 @@ const cidOf = (attachment: EmailViewAttachment) =>
 // calendar invites (the ICS viewer renders above the body). Everything else
 // is downloaded only when the user clicks it.
 const MAX_EAGER_CALENDAR_BYTES = 1024 * 1024;
+// winmail.dat is opened right away to list the files inside it (see utils/tnef)
+const MAX_EAGER_TNEF_BYTES = 25 * 1024 * 1024;
+const isTnefPart = (attachment: EmailViewAttachment) =>
+  isTnefAttachment(attachment.filename || '', attachment.content_type || '');
 const isEagerPart = (attachment: EmailViewAttachment, html: string) => {
   const cid = cidOf(attachment);
   if (cid && (attachment.is_inline || html.includes(`cid:${cid}`))) return true;
+  if (isTnefPart(attachment)) return attachment.size <= MAX_EAGER_TNEF_BYTES;
   return attachment.content_type === 'text/calendar' && attachment.size <= MAX_EAGER_CALENDAR_BYTES;
 };
 
@@ -213,16 +220,34 @@ export function useParsedEmailView(
       text: view.body?.text ?? undefined,
       headers: view.headers ?? {},
       flags: view.flags ?? [],
-      attachments: (view.attachments ?? []).map((attachment) => ({
-        partId: attachment.part_id,
-        filename: attachment.filename,
-        mimeType: attachment.content_type || 'application/octet-stream',
-        size: attachment.size,
-        contentId: cidOf(attachment) || undefined,
-        isInline: attachment.is_inline,
-        content: contentByPart.get(attachment.part_id),
-        loadContent: () => loadAttachment(attachment.part_id),
-      })),
+      attachments: (view.attachments ?? []).flatMap((attachment): ViewAttachment[] => {
+        const content = contentByPart.get(attachment.part_id);
+        // Outlook's winmail.dat: show the files inside it instead, once downloaded
+        const inner = content && isTnefPart(attachment) ? unpackTnefBase64(content) : null;
+        if (inner) {
+          return inner.map((file, index) => ({
+            partId: `${attachment.part_id}/tnef-${index}`,
+            filename: file.filename,
+            mimeType: normalizeMimeType(file.mimeType || '', file.filename),
+            size: file.size,
+            isInline: false,
+            content: file.content,
+            loadContent: () => Promise.resolve(file.content),
+          }));
+        }
+        return [
+          {
+            partId: attachment.part_id,
+            filename: attachment.filename,
+            mimeType: attachment.content_type || 'application/octet-stream',
+            size: attachment.size,
+            contentId: cidOf(attachment) || undefined,
+            isInline: attachment.is_inline,
+            content,
+            loadContent: () => loadAttachment(attachment.part_id),
+          },
+        ];
+      }),
     };
   }, [view, eagerParts, eagerContent, loadAttachment]);
 }
