@@ -83,6 +83,7 @@ import { useCreateBulkContact } from '../../../hooks/useContacts';
 import { scrapeContactsFromEmails } from '../../../utils/contactScrapper';
 import { BulkCreateView } from '../../contacts/BulkCreateView';
 import CustomModal from '../../composer/CustomModal';
+import { decodeWords } from 'postal-mime';
 import { useIsMobile } from '../../../hooks/use-mobile';
 import { folderDetailsAtom, folderQuotaAtom } from '../../../state/folders';
 import PermanentDeleteConfirm from './PermanentDeleteConfirm';
@@ -306,6 +307,8 @@ const EmailList = ({
   const layout = userSettings?.ui?.layout || 'side-by-side';
   const [pageCheckedEmails, setCheckedEmails] = useState<number[]>([]);
   const [viewingEmail, setViewingEmail] = useState<Email | null>(null);
+  // The open email shown in the large window (double-click, or the expand button)
+  const [expandedView, setExpandedView] = useState(false);
   const [viewingEmailFolder, setViewingEmailFolder] = useState<string | undefined>(undefined);
   const [viewingEmailFlag, setViewingEmailFlag] = useAtom(flagAtom);
   const [, setShowErrorToast] = useState(false);
@@ -1529,6 +1532,17 @@ const EmailList = ({
     }
   };
 
+  // Closing the email (or changing folder) also leaves the large view
+  useEffect(() => {
+    if (!viewingEmail) setExpandedView(false);
+  }, [viewingEmail]);
+
+  const handleEmailDoubleClick = (email: Email) => {
+    // A draft opens in the composer; on mobile the email already fills the screen
+    if (isMobile || isDraftEmail(email)) return;
+    setExpandedView(true);
+  };
+
   useEffect(() => {
     if (onRegisterClearCallback) {
       onRegisterClearCallback(handleBackToList);
@@ -1716,6 +1730,7 @@ const EmailList = ({
   // Stable props for the memoized rows: selecting one row re-renders that row only
   const onRowSelectionChange = useStableCallback(handleSelectionChange);
   const onRowClick = useStableCallback(handleEmailClick as (email: unknown) => void);
+  const onRowDoubleClick = useStableCallback(handleEmailDoubleClick as (email: unknown) => void);
   const onRowMarkAsRead = useStableCallback(handleSingleEmailMarkAsRead);
   const onRowDelete = useStableCallback(handleSingleEmailDelete);
   const onRowDragStart = useStableCallback(handleCardDragStart);
@@ -1751,6 +1766,7 @@ const EmailList = ({
             onSelectionChange={viewingEmail ? IGNORE_SELECTION : onRowSelectionChange}
             getCheckedEmails={getCheckedEmails}
             onEmailClick={onRowClick}
+            onEmailDoubleClick={onRowDoubleClick}
             total={emailArray.length}
             onMarkAsRead={onRowMarkAsRead}
             onDelete={onRowDelete}
@@ -1785,8 +1801,9 @@ const EmailList = ({
           folderPath={viewingEmail!.folderPath || viewingEmailFolder}
           subject={viewingEmail!.Subject}
           senderEmail={viewingEmail!.From}
-          onBack={layout === 'modal' ? handleBackToList : handleBackToList}
-          splitView={layout === 'modal' ? false : splitView}
+          onBack={handleBackToList}
+          splitView={layout === 'modal' || expandedView ? false : splitView}
+          onExpand={isMobile ? undefined : () => setExpandedView(true)}
           date={viewingEmail!.Date}
           onContentLoaded={handleEmailContentLoaded}
           onDraftSend={() => viewingEmail && handleSendDraft(viewingEmail)}
@@ -1809,6 +1826,9 @@ const EmailList = ({
       viewingEmail,
       viewingEmailFolder,
       splitView,
+      expandedView,
+      isMobile,
+      layout,
       composerOpen,
       replyingEmail,
       replyingAllEmail,
@@ -1932,17 +1952,23 @@ const EmailList = ({
           />
         ) : viewingEmail && isMobile ? (
           renderEmailViewer()
-        ) : layout === 'modal' ? (
+        ) : layout === 'modal' || (expandedView && viewingEmail) ? (
           <>
             {renderEmailList()}
             {viewingEmail && (
               <CustomModal
                 isOpen={!!viewingEmail}
-                onClose={handleBackToList}
-                title={viewingEmail.Subject}
-                isFullView={false}
-                blocking={false}
-                draggable={true}
+                // Closing the large view goes back to the email in its usual place
+                onClose={
+                  expandedView && layout !== 'modal'
+                    ? () => setExpandedView(false)
+                    : handleBackToList
+                }
+                title={decodeWords(viewingEmail.Subject || '') || '(No Subject)'}
+                isFullView={expandedView}
+                onToggleFullView={() => setExpandedView((expanded) => !expanded)}
+                blocking={expandedView}
+                draggable={!expandedView}
               >
                 {renderEmailViewer()}
               </CustomModal>

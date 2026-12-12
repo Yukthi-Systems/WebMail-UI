@@ -17,7 +17,7 @@
 
 // src/components/email/SingleEmailView.tsx
 import { Popover, Button } from '@radix-ui/themes';
-import { FaCalendarAlt, FaInfoCircle, FaTimes, FaFlag } from 'react-icons/fa';
+import { FaCalendarAlt, FaExpand, FaInfoCircle, FaTimes, FaFlag } from 'react-icons/fa';
 import BIMIAvatar from '../../../common/BimiAvatar';
 import EmailLoadingState from './EmailLoadingState';
 import EmailNoDataState from './EmailNoDataState';
@@ -44,6 +44,8 @@ interface SingleEmailViewProps {
   folder?: string;
   splitView?: boolean;
   onBack?: () => void;
+  /** Opens the email in the large view (shown next to the close button) */
+  onExpand?: () => void;
   onDraftSend?: (email: EmailLike) => void;
   messageId: string;
   folderPath?: string;
@@ -65,6 +67,7 @@ export const SingleEmailView = ({
   folder,
   splitView,
   onBack,
+  onExpand,
   onDraftSend,
   messageId,
   folderPath,
@@ -96,39 +99,52 @@ export const SingleEmailView = ({
 
   return (
     <div className="h-full overflow-y-auto bg-[var(--color-surface)] relative text-[var(--gray-12)]">
-      {isDraftsFolder && (
-        <div className="absolute top-3 right-16 z-10">
-          <Button
-            title="Edit draft"
-            aria-label="Edit draft"
-            variant="outline"
-            size="2"
-            onClick={handleEditDraft}
-            style={{ gap: '0.5rem' }}
-          >
-            Edit
-          </Button>
-        </div>
-      )}
-      {splitView && (
-        <div className="absolute top-3 right-3 z-10">
-          <Button
-            title="Close email"
-            aria-label="Close email"
-            variant="outline"
-            size="2"
-            onClick={handleClose}
-            style={{ gap: '0.5rem' }}
-          >
-            <FaTimes className="w-4 h-4 text-[var(--accent-11)] group-hover:text-[var(--accent-12)]" />
-          </Button>
+      {(isDraftsFolder || splitView) && (
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          {isDraftsFolder && (
+            <Button
+              title="Edit draft"
+              aria-label="Edit draft"
+              variant="outline"
+              size="2"
+              onClick={handleEditDraft}
+              style={{ gap: '0.5rem' }}
+            >
+              Edit
+            </Button>
+          )}
+          {splitView && onExpand && (
+            <Button
+              title="Open in large view (or double-click the email)"
+              aria-label="Open in large view"
+              variant="outline"
+              size="2"
+              onClick={onExpand}
+            >
+              <FaExpand className="w-4 h-4 text-[var(--accent-11)]" />
+            </Button>
+          )}
+          {splitView && (
+            <Button
+              title="Close email"
+              aria-label="Close email"
+              variant="outline"
+              size="2"
+              onClick={handleClose}
+              style={{ gap: '0.5rem' }}
+            >
+              <FaTimes className="w-4 h-4 text-[var(--accent-11)] group-hover:text-[var(--accent-12)]" />
+            </Button>
+          )}
         </div>
       )}
 
       <header className="px-4 py-1.5 pb-0.5">
         <div className="space-y-2.5 mt-2">
           <div className="space-y-1.5">
-            <h1 className="text-xl font-semibold text-[var(--gray-12)] leading-tight pr-12">
+            <h1
+              className={`text-xl font-semibold text-[var(--gray-12)] leading-tight ${splitView && onExpand ? 'pr-24' : 'pr-12'}`}
+            >
               {isFlagged && <FaFlag className="text-xl text-[var(--red-9)] inline" />}{' '}
               {decodeWords(subject) || '(No Subject)'}
             </h1>

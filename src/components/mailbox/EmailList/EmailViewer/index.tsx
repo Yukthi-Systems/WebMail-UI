@@ -65,6 +65,8 @@ interface EmailViewerProps {
   onContentLoaded?: (content: string) => void;
   splitView?: boolean;
   onBack?: () => void;
+  /** Opens the email in the large view */
+  onExpand?: () => void;
   onDraftSend?: (email: EmailLike) => void;
   email?: EmailLike;
   flagged?: string[];
@@ -89,6 +91,7 @@ const EmailViewer = ({
   onContentLoaded,
   splitView = false,
   onBack,
+  onExpand,
   onDraftSend,
   email,
   onAttachmentsLoaded,
@@ -508,6 +511,7 @@ const EmailViewer = ({
           onContentLoaded={onContentLoaded}
           splitView={splitView}
           onBack={onBack}
+          onExpand={onExpand}
           formatUserDateNice={formatUserDateNice}
           onReply={onReply}
           onForward={onForward}
@@ -544,6 +548,7 @@ const EmailViewer = ({
       folder={folder}
       splitView={splitView}
       onBack={onBack}
+      onExpand={onExpand}
       onDraftSend={onDraftSend}
       messageId={messageId}
       folderPath={folderPath}

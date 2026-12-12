@@ -37,6 +37,8 @@ import type { SimplifiedEmail } from '../../../../utils/email';
 interface EmailCardProps {
   email: SimplifiedEmail;
   onEmailClick?: (email: SimplifiedEmail) => void;
+  /** Double-click: open the email in the large view */
+  onEmailDoubleClick?: (email: SimplifiedEmail) => void;
   isSelected?: boolean;
   onSelectionChange?: (
     emailId: string,
@@ -71,6 +73,7 @@ let activeTooltipCleanup: (() => void) | null = null;
 const EmailCard = ({
   email,
   onEmailClick,
+  onEmailDoubleClick,
   isSelected = false,
   onSelectionChange,
   index,
@@ -467,6 +470,19 @@ const EmailCard = ({
     onEmailClick?.(email);
   };
 
+  // The first click has already opened the email; the second makes it large
+  const handleCardDoubleClick = (e: React.MouseEvent) => {
+    if (
+      isSelectionMode ||
+      (e.target instanceof HTMLElement &&
+        (e.target.closest('input[type="checkbox"]') ||
+          e.target.closest('button') ||
+          e.target.closest('a')))
+    )
+      return;
+    onEmailDoubleClick?.(email);
+  };
+
   const handleDragStart = (e: React.DragEvent) => {
     e.stopPropagation();
 
@@ -629,6 +645,7 @@ const EmailCard = ({
           ${index === total - 1 ? 'border-b border-[var(--gray-5)]' : 'border-b-0'}
         `}
             onClick={handleCardClick}
+            onDoubleClick={handleCardDoubleClick}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}

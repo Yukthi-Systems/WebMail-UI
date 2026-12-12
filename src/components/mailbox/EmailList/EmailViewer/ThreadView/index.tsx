@@ -17,7 +17,7 @@
 
 // src/components/email/ThreadView.tsx
 import { Button } from '@radix-ui/themes';
-import { FaEnvelope, FaTimes } from 'react-icons/fa';
+import { FaEnvelope, FaExpand, FaTimes } from 'react-icons/fa';
 import { BiRefresh } from 'react-icons/bi';
 import ThreadEmailCard from './ThreadEmailCard';
 import ThreadLoadingState from './ThreadLoadingState';
@@ -42,6 +42,8 @@ interface ThreadViewProps {
   onContentLoaded?: (content: string) => void;
   splitView?: boolean;
   onBack?: () => void;
+  /** Opens the email in the large view (shown next to the close button) */
+  onExpand?: () => void;
   formatUserDateNice: (date: string) => string;
   onReply?: (email: EmailLike) => void;
   onForward?: (email: EmailLike) => void;
@@ -69,6 +71,7 @@ export const ThreadView = ({
   onContentLoaded,
   splitView,
   onBack,
+  onExpand,
   formatUserDateNice,
   onReply = () => {},
   onForward = () => {},
@@ -142,6 +145,7 @@ export const ThreadView = ({
           formatDateShort={formatEmailDate}
           splitView={splitView}
           onBack={onBack}
+          onExpand={onExpand}
           showCount={false}
           isRefetching={false}
           onRefresh={reFetchMails}
@@ -160,6 +164,7 @@ export const ThreadView = ({
         formatDateShort={formatEmailDate}
         splitView={splitView}
         onBack={onBack}
+        onExpand={onExpand}
         showCount={true}
         unreadCount={unreadCount}
         onShowUnread={showFirstUnread}
@@ -225,6 +230,7 @@ const ThreadHeader = ({
   formatDateShort,
   splitView,
   onBack,
+  onExpand,
   showCount,
   unreadCount = 0,
   onShowUnread,
@@ -238,6 +244,8 @@ const ThreadHeader = ({
   formatDateShort: (date: string) => string;
   splitView?: boolean;
   onBack?: () => void;
+  /** Opens the email in the large view (shown next to the close button) */
+  onExpand?: () => void;
   showCount: boolean;
   /** Emails not read yet; opening a card reads it. */
   unreadCount?: number;
@@ -302,6 +310,17 @@ const ThreadHeader = ({
             <BiRefresh className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
           </Button>
 
+          {splitView && onExpand && (
+            <Button
+              title="Open in large view (or double-click the email)"
+              aria-label="Open in large view"
+              variant="outline"
+              size="1"
+              onClick={onExpand}
+            >
+              <FaExpand className="w-3.5 h-3.5 text-[var(--accent-11)]" />
+            </Button>
+          )}
           {splitView && <CloseButton onClick={onBack} />}
         </div>
       </div>
