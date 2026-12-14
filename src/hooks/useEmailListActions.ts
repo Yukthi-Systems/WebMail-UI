@@ -99,7 +99,9 @@ export const useEmailListActions = ({
             // backend actually sends back ({ message }) — pre-existing API-layer
             // mismatch, preserved via cast rather than "fixed" here.
             onSuccess: (res) => {
-              handleSuccess((res as unknown as { message?: string })?.message || 'Email marked as read');
+              handleSuccess(
+                (res as unknown as { message?: string })?.message || 'Email marked as read'
+              );
             },
             onError: (error) => {
               handleError(error, 'Failed to mark email as read');

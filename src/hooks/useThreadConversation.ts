@@ -23,7 +23,7 @@ import { noteUidValidity, threadDetailCacheKey } from '../utils/emailCache';
 import { parseEmailDate } from '../utils/dateFormat';
 import type { EmailLike } from '../utils/threads';
 
-/** Same email: UIDs are only unique inside a folder */
+/** Same email: UIDs are only unique inside a folder. */
 export const isSameEmail = (a: EmailLike, b: EmailLike) =>
   String(a.id) === String(b.id) && a.folderPath === b.folderPath;
 
@@ -87,18 +87,14 @@ export function useThreadMutations(folder: string, uid: string) {
 }
 
 /**
- * A reply was accepted for sending: show it in every open conversation that contains the email it answers. The
- * send goes through a queue, so nothing reloads the conversation automatically;
- * the reply stays a preview until the user reloads it.
+ * A reply was accepted for sending: show it in every open conversation that
+ * contains the email it answers. The send goes through a queue, so nothing
+ * reloads the conversation automatically; the reply stays a preview until the
+ * user reloads it.
  */
-export function addPendingReply(
-  queryClient: QueryClient,
-  original: EmailLike,
-  reply: EmailLike
-) {
+export function addPendingReply(queryClient: QueryClient, original: EmailLike, reply: EmailLike) {
   queryClient.setQueriesData<ThreadDetail>({ queryKey: ['thread', 'detail'] }, (old) => {
     if (!old?.emails?.some((e) => isSameEmail(e, original))) return old;
     return { ...old, emails: [...old.emails, reply] };
   });
 }
-

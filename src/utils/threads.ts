@@ -26,24 +26,24 @@
  */
 
 export interface ThreadInfo {
-  /** UID of the oldest email of the conversation in this folder */
+  /** UID of the oldest email of the conversation in this folder. */
   threadId: string;
-  /** UIDs of the conversation's emails in this folder, oldest first */
+  /** UIDs of the conversation's emails in this folder, oldest first. */
   emailIds: number[];
   /** UIDs of your replies in sentFolderPath (not in this folder) */
   sentEmailIds: number[];
   sentFolderPath: string | null;
-  /** Whole conversation: this folder + your replies */
+  /** Whole conversation: this folder + your replies. */
   messageCount: number;
   folderMessageCount: number;
   unreadCount: number;
   isFlagged: boolean;
   hasAttachment: boolean;
-  /** Senders in date order */
+  /** Senders in date order. */
   participants: string[];
-  /** Latest email of the whole conversation, can be your reply */
+  /** Latest email of the whole conversation, can be your reply. */
   lastMessage?: EmailLike;
-  /** Search in conversation view: the emails that matched */
+  /** Search in conversation view: the emails that matched. */
   matchedEmailIds?: number[];
 }
 
@@ -58,14 +58,17 @@ export interface EmailLike {
   'In-Reply-To'?: string;
   /** Folder the email is in (its UID is only unique inside this folder) */
   folderPath?: string;
-  /** Present on conversation rows of the list */
+  /** Present on conversation rows of the list. */
   thread?: ThreadInfo;
-  /** A reply just sent, shown before its copy reaches the Sent folder */
+  /** A reply just sent, shown before its copy reaches the Sent folder. */
   pending?: { html: string; text: string };
   [key: string]: unknown;
 }
 
-/** One conversation as returned by /email/threads, /email/thread and /email/search/threads */
+/**
+ * One conversation as returned by /email/threads, /email/thread and
+ * /email/search/threads.
+ */
 export interface ApiThread {
   id: string;
   thread_id: string;
@@ -95,7 +98,10 @@ export class MissingUidError extends Error {
   }
 }
 
-/** The API echoes folder paths the way they were sent, quoted when they contain spaces */
+/**
+ * The API echoes folder paths the way they were sent, quoted when they contain
+ * spaces.
+ */
 export const unquoteFolder = (folder: string): string => folder.replace(/^"(.*)"$/, '$1');
 
 /**
@@ -121,15 +127,16 @@ export const normalizeEmails = <T extends Record<string, unknown>>(list: T[], fo
 const toUids = (ids: (string | number)[] | undefined) => (ids ?? []).map(Number);
 
 /**
- * A conversation as one list row: the latest email of this folder (open it,
- * it decides the row's position) plus the conversation summary. FLAGS describe
- * the whole conversation: unread when any email is, flagged when any is.
+ * A conversation as one list row: the latest email of this folder (open it, it
+ * decides the row's position) plus the conversation summary. FLAGS describe the
+ * whole conversation: unread when any email is, flagged when any is.
  */
 export function threadToRow(thread: ApiThread, folder: string): EmailLike & { id: string } {
   const latest = normalizeEmail(thread.latest, folder);
-  const flags = (latest.FLAGS as string[] | undefined)?.filter(
-    (flag) => flag !== '\\Seen' && flag !== '\\Flagged'
-  ) ?? [];
+  const flags =
+    (latest.FLAGS as string[] | undefined)?.filter(
+      (flag) => flag !== '\\Seen' && flag !== '\\Flagged'
+    ) ?? [];
   if (!thread.is_unread) flags.push('\\Seen');
   if (thread.is_flagged) flags.push('\\Flagged');
 
@@ -159,7 +166,7 @@ export function threadToRow(thread: ApiThread, folder: string): EmailLike & { id
   };
 }
 
-/** Key for React lists: a conversation keeps its key when a new reply arrives */
+/** Key for React lists: a conversation keeps its key when a new reply arrives. */
 export const rowKey = (email: EmailLike) =>
   email.thread ? `thread-${email.thread.threadId}` : `email-${email.id}`;
 
@@ -243,6 +250,9 @@ export function patchRowFlags<T extends EmailLike>(
   return { ...row, FLAGS: flags, thread: { ...thread, unreadCount, isFlagged } };
 }
 
-/** An email of an open conversation not read yet (a reply still being sent doesn't count). */
+/**
+ * An email of an open conversation not read yet (a reply still being sent
+ * doesn't count).
+ */
 export const isUnreadThreadEmail = (email: EmailLike): boolean =>
   !email.pending && !email.FLAGS?.includes('\\Seen');

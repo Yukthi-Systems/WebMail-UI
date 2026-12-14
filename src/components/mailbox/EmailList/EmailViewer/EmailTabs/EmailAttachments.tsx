@@ -16,14 +16,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import {
-  FaPaperclip,
-  FaDownload,
-  FaCopy,
-  FaShare,
-  FaSpinner,
-  FaPrint,
-} from 'react-icons/fa';
+import { FaPaperclip, FaDownload, FaCopy, FaShare, FaSpinner, FaPrint } from 'react-icons/fa';
 import { useToast } from '../../../../../hooks/useToast';
 import { printAttachment } from '../../../../../utils/emailPrint';
 import { attachmentErrorMessage } from '../../../../../hooks/useEmailView';
@@ -45,8 +38,8 @@ import {
 
 /**
  * Loose shape covering postal-mime attachments, the composer's own attachment
- * payloads and /email/view attachments. The latter arrive without `content`;
- * it is downloaded through `loadContent()` when the user acts on the file.
+ * payloads and /email/view attachments. The latter arrive without `content`; it
+ * is downloaded through `loadContent()` when the user acts on the file.
  */
 export type EmailAttachment = PreviewAttachment;
 

@@ -21,7 +21,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider as JotaiProvider } from 'jotai';
 
-vi.mock('../../../../src/api/config.ts', () => ({ API_URL: 'https://api.test', authCheck: () => {} }));
+vi.mock('../../../../src/api/config.ts', () => ({
+  API_URL: 'https://api.test',
+  authCheck: () => {},
+}));
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ folder: 'INBOX' }),
   useNavigate: () => () => {},
@@ -62,7 +65,9 @@ vi.mock('../../../../src/components/mailbox/EmailList/BulkSelectBanner', () => s
 vi.mock('../../../../src/components/common/ResizeblePanel', () => stub());
 vi.mock('../../../../src/components/composer/CustomModal', () => stub());
 vi.mock('../../../../src/components/common/header/SearchResultBanner', () => stub());
-vi.mock('../../../../src/components/contacts/BulkCreateView', () => ({ BulkCreateView: () => null }));
+vi.mock('../../../../src/components/contacts/BulkCreateView', () => ({
+  BulkCreateView: () => null,
+}));
 
 import EmailList from '../../../../src/components/mailbox/EmailList/index';
 import { webmailStore } from '../../../../src/store';
@@ -114,24 +119,37 @@ describe('EmailList', () => {
   it('selecting a row changes the props of that row only, so memo skips the others', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({ threads: [row('1'), row('2')], total_count: 2, total_pages: 1, data: {} }),
-          { status: 200 }
-        )
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              threads: [row('1'), row('2')],
+              total_count: 2,
+              total_pages: 1,
+              data: {},
+            }),
+            { status: 200 }
+          )
       )
     );
     root.render(
       createElement(
         QueryClientProvider,
         { client: new QueryClient() },
-        createElement(JotaiProvider, { store: webmailStore } as { store: typeof webmailStore; children?: ReactNode }, createElement(EmailList))
+        createElement(
+          JotaiProvider,
+          { store: webmailStore } as { store: typeof webmailStore; children?: ReactNode },
+          createElement(EmailList)
+        )
       )
     );
     await wait(200);
 
     const latest = (id: string) =>
-      [...cards].reverse().find((card) => card.email.id === id) as unknown as Record<string, unknown> & {
+      [...cards].reverse().find((card) => card.email.id === id) as unknown as Record<
+        string,
+        unknown
+      > & {
         onSelectionChange: (id: string, selected: boolean, index: number) => void;
       };
     const before = { one: latest('1'), two: latest('2') };
@@ -150,14 +168,17 @@ describe('EmailList', () => {
     expect(changed(before.two, after.two).filter((key) => key !== 'isSelectionMode')).toEqual([]);
   });
 
-
   it('does not re-render in a loop while a list without data is loading', async () => {
     const queryClient = new QueryClient();
     root.render(
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(JotaiProvider, { store: webmailStore } as { store: typeof webmailStore; children?: ReactNode }, createElement(EmailList))
+        createElement(
+          JotaiProvider,
+          { store: webmailStore } as { store: typeof webmailStore; children?: ReactNode },
+          createElement(EmailList)
+        )
       )
     );
     await wait(200);

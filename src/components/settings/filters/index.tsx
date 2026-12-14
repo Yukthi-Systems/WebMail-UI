@@ -152,7 +152,7 @@ const FiltersManagement = () => {
       setSelectedScript(name);
       toast.success({ description: 'Script created successfully' });
     } catch (error) {
-      toast.error({ description: ((error as Error)?.message) || 'Failed to create script' });
+      toast.error({ description: (error as Error)?.message || 'Failed to create script' });
     }
   };
   const handleDeleteScript = (name: string) =>
@@ -371,7 +371,9 @@ const FiltersManagement = () => {
       navigateWithSearch({});
     } catch (error) {
       console.error('Failed to save filter:', error);
-      toast.error({ description: ((error as Error)?.message) || 'Failed to save filter. Please try again' });
+      toast.error({
+        description: (error as Error)?.message || 'Failed to save filter. Please try again',
+      });
     }
   };
 

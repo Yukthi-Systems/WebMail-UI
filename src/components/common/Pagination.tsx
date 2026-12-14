@@ -27,7 +27,7 @@ interface PaginationProps {
   totalCount: number;
   /** Replaces the default "{totalCount} emails" */
   countLabel?: string;
-  /** Shown when hovering over the count */
+  /** Shown when hovering over the count. */
   countTooltip?: string;
   onPageChange: (page: number) => void;
 }

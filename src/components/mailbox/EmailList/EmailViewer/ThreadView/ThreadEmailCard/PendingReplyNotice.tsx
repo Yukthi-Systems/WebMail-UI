@@ -21,7 +21,7 @@ export const PENDING_REPLY_NOTICE =
   'Your reply was accepted for sending. This is a preview of what you wrote, not the saved copy. ' +
   'Reload the conversation to see the copy from your Sent folder. If it is not there yet, try again in a moment.';
 
-/** The "!" on a reply added to the conversation right after sending */
+/** The "!" on a reply added to the conversation right after sending. */
 export const PendingReplyNotice = () => (
   <Tooltip content={PENDING_REPLY_NOTICE}>
     <span

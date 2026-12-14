@@ -136,8 +136,7 @@ export const VacationTab: React.FC = () => {
     // (see the same finding in CreateScriptDialoge.tsx / CLAUDE.md) — `.raw_data`
     // is always undefined here, so this has never actually loaded existing
     // vacation-script content. Preserved as-is, not silently fixed.
-    const raw: string =
-      (rawScriptData as unknown as { raw_data?: string })?.raw_data || '';
+    const raw: string = (rawScriptData as unknown as { raw_data?: string })?.raw_data || '';
     setRawScript(raw);
     setSettings(parseVacationFromScript(raw) ?? DEFAULT_VACATION_SETTINGS);
   }, [rawScriptData, activeScript]);

@@ -79,8 +79,9 @@ export const generateUniqueId = (): string => {
 
 /**
  * Ensures "Re: " prefix is added exactly once at the beginning of the subject.
- * Strips any pre-existing variations (e.g., "Re:", "RE:", "re:", "Re: Re:", "Re[2]:", "Re(2):")
- * to prevent duplicate prefixes when replying multiple times.
+ * Strips any pre-existing variations (e.g., "Re:", "RE:", "re:", "Re: Re:",
+ * "Re[2]:", "Re(2):") to prevent duplicate prefixes when replying multiple
+ * times.
  */
 export const formatReplySubject = (rawSubject: string | undefined): string => {
   if (!rawSubject) return 'Re: ';
@@ -95,8 +96,8 @@ export const formatReplySubject = (rawSubject: string | undefined): string => {
 
 /**
  * Ensures "Fwd: " prefix is added exactly once at the beginning of the subject.
- * Strips any pre-existing variations (e.g., "Fwd:", "FWD:", "Fw:", "FW:", "Fwd: Fwd:")
- * to prevent duplicate prefixes when forwarding multiple times.
+ * Strips any pre-existing variations (e.g., "Fwd:", "FWD:", "Fw:", "FW:", "Fwd:
+ * Fwd:") to prevent duplicate prefixes when forwarding multiple times.
  */
 export const formatForwardSubject = (rawSubject: string | undefined): string => {
   if (!rawSubject) return 'Fwd: ';
@@ -165,7 +166,6 @@ type ReplySource = {
 };
 
 /**
- *
  * - Reply: Reply-To, else the sender. On your own sent message: its recipients.
  * - Reply All: the same plus original To in To, original Cc in Cc. Your own
  *   address is never included, case-insensitively, and nobody appears twice.
@@ -605,17 +605,13 @@ export const formatComposedEmailData = (
     priority: EmailPriority;
     isDraft: boolean;
     readReceipt?: boolean;
-    /** Damaged images were left out of the email; tell the user */
+    /** Damaged images were left out of the email; tell the user. */
     onBrokenImages?: (count: number) => void;
   }
 ) => {
   const { folder_path, isDraft } = options;
 
-  const {
-    html: processedHtml,
-    inlineAttachments,
-    removed,
-  } = processOutgoingHtml(data.html || '');
+  const { html: processedHtml, inlineAttachments, removed } = processOutgoingHtml(data.html || '');
   if (removed > 0) options.onBrokenImages?.(removed);
 
   const to = Array.isArray(data.to)

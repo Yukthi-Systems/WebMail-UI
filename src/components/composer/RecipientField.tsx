@@ -672,7 +672,7 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
       onChange(valueRef.current.filter((c) => c.address.toLowerCase() !== address));
     };
 
-    /** A chip from another recipient field is being dragged */
+    /** A chip from another recipient field is being dragged. */
     const isForeignChipDrag = (e: React.DragEvent) =>
       e.dataTransfer.types.includes(CHIP_DRAG_TYPE) &&
       !!activeChipDrag &&
@@ -750,8 +750,8 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
                 : isDropTarget
                   ? 'var(--accent-2)'
                   : isFocused
-                  ? 'var(--gray-2)'
-                  : 'transparent',
+                    ? 'var(--gray-2)'
+                    : 'transparent',
               borderRadius: '6px 6px 0 0',
             }}
           >

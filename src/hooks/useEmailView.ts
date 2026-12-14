@@ -63,7 +63,6 @@ const CACHE_TIMES = {
   gcTime: 30 * 60 * 1000,
 };
 
-
 export const blobToBase64 = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -100,7 +99,10 @@ export const emailViewErrorMessage = (error: unknown): string => {
   return error instanceof Error ? error.message : 'Failed to load email.';
 };
 
-/** Opens an email (UID of folderPath): body + attachment list only, marks it as read. */
+/**
+ * Opens an email (UID of folderPath): body + attachment list only, marks it as
+ * read.
+ */
 export function useEmailView(uid: string, folderPath: string, enabled = true, markAsRead = true) {
   return useQuery({
     queryKey: emailViewCacheKey(folderPath, uid),

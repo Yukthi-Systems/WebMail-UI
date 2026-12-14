@@ -23,19 +23,21 @@ export const createSafeStringSet = (
   ...inputs: (string | string[] | null | undefined)[]
 ): Set<string> => {
   return new Set(
-    inputs.filter((v): v is string | string[] => Boolean(v)).flatMap((input) => {
-      if (Array.isArray(input)) {
-        return input.filter((v) => v && v.trim() !== '');
-      }
-      return input.trim() !== '' ? [input] : [];
-    })
+    inputs
+      .filter((v): v is string | string[] => Boolean(v))
+      .flatMap((input) => {
+        if (Array.isArray(input)) {
+          return input.filter((v) => v && v.trim() !== '');
+        }
+        return input.trim() !== '' ? [input] : [];
+      })
   );
 };
 
 /**
- * Conversation view for a folder: on unless "Expand Message Threads" is
- * "never" or the folder's View Mode is "list". folderKey is the folder's key
- * in the settings (useSpecialFolderPaths().settingsKey(folder)).
+ * Conversation view for a folder: on unless "Expand Message Threads" is "never"
+ * or the folder's View Mode is "list". folderKey is the folder's key in the
+ * settings (useSpecialFolderPaths().settingsKey(folder)).
  */
 /**
  * The list's count matches its rows: emails in list view; conversations in

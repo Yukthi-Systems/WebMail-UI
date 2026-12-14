@@ -680,7 +680,9 @@ const General = ({ data }: GeneralProps) => {
                       render={({ field }) => (
                         <Flex gap="3">
                           <Button
-                            variant={(field.value ?? 'richtext') === 'richtext' ? 'solid' : 'outline'}
+                            variant={
+                              (field.value ?? 'richtext') === 'richtext' ? 'solid' : 'outline'
+                            }
                             onClick={() => field.onChange('richtext')}
                             className="flex-1"
                           >
@@ -1603,7 +1605,9 @@ const General = ({ data }: GeneralProps) => {
                           render={({ field }) => (
                             <Flex gap="3">
                               <Button
-                                variant={(field.value ?? 'richtext') === 'richtext' ? 'solid' : 'outline'}
+                                variant={
+                                  (field.value ?? 'richtext') === 'richtext' ? 'solid' : 'outline'
+                                }
                                 onClick={() => field.onChange('richtext')}
                                 className="flex-1"
                               >

@@ -65,7 +65,7 @@ interface EmailViewerProps {
   onContentLoaded?: (content: string) => void;
   splitView?: boolean;
   onBack?: () => void;
-  /** Opens the email in the large view */
+  /** Opens the email in the large view. */
   onExpand?: () => void;
   onDraftSend?: (email: EmailLike) => void;
   email?: EmailLike;
@@ -243,8 +243,8 @@ const EmailViewer = ({
         <Flex direction="column" gap="4">
           <AlertDialog.Title>Read Receipt Requested</AlertDialog.Title>
           <Text size="2" color="gray">
-            The sender has requested a read receipt for this message. Would you like to notify
-            them that you've read it?
+            The sender has requested a read receipt for this message. Would you like to notify them
+            that you've read it?
           </Text>
           <Flex gap="3" justify="end">
             <AlertDialog.Cancel>
@@ -275,7 +275,6 @@ const EmailViewer = ({
   // ------------------------------------------------------------------
   // CONVERSATION (from the API: GET /email/thread/{uid})
   // ------------------------------------------------------------------
-
 
   // Your replies are added from the Sent folder (resolved by its IMAP flags)
   const sentFolderName = useMemo(() => getSentFolderPath(folderDetails), [folderDetails]);
@@ -535,28 +534,28 @@ const EmailViewer = ({
 
   return (
     <>
-    <SingleEmailView
-      isLoading={isLoading}
-      error={viewError ? emailViewErrorMessage(viewError) : null}
-      parsedEmail={parsedEmail}
-      headers={headers}
-      subject={subject}
-      senderEmail={senderEmail}
-      date={date}
-      isFlagged={isFlagged}
-      isHeaderPopoverOpen={isHeaderPopoverOpen}
-      folder={folder}
-      splitView={splitView}
-      onBack={onBack}
-      onExpand={onExpand}
-      onDraftSend={onDraftSend}
-      messageId={messageId}
-      folderPath={folderPath}
-      formatUserDateNice={formatUserDateNice}
-      setIsHeaderPopoverOpen={setIsHeaderPopoverOpen}
-      renderHeaderInfo={renderHeaderInfo}
-    />
-    {readReceiptDialog}
+      <SingleEmailView
+        isLoading={isLoading}
+        error={viewError ? emailViewErrorMessage(viewError) : null}
+        parsedEmail={parsedEmail}
+        headers={headers}
+        subject={subject}
+        senderEmail={senderEmail}
+        date={date}
+        isFlagged={isFlagged}
+        isHeaderPopoverOpen={isHeaderPopoverOpen}
+        folder={folder}
+        splitView={splitView}
+        onBack={onBack}
+        onExpand={onExpand}
+        onDraftSend={onDraftSend}
+        messageId={messageId}
+        folderPath={folderPath}
+        formatUserDateNice={formatUserDateNice}
+        setIsHeaderPopoverOpen={setIsHeaderPopoverOpen}
+        renderHeaderInfo={renderHeaderInfo}
+      />
+      {readReceiptDialog}
     </>
   );
 };

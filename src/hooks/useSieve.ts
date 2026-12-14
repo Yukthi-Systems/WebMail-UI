@@ -34,7 +34,6 @@ import {
 } from '../api/sieve';
 import type { SieveFilters, SieveApiResponse } from '../api/sieve';
 
-
 // Script Hooks
 export function useScripts() {
   return useQuery({

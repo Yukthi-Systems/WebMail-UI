@@ -22,12 +22,16 @@ import { webmailStore } from '../store';
 
 export const FOLDERS_FULL_PATH_QUERY_KEY = ['foldersFullPath'] as const;
 
-/** A slow mail server must not keep the user out: after this the app opens anyway. */
+/**
+ * A slow mail server must not keep the user out: after this the app opens
+ * anyway.
+ */
 export const WORKSPACE_FOLDERS_TIMEOUT_MS = 10000;
 
 /**
  * /folder/path has no UID status, so the stored one is kept. Otherwise the "new
- * mail?" check sees no status, reports a change and reloads the list needlessly.
+ * mail?" check sees no status, reports a change and reloads the list
+ * needlessly.
  */
 export const mergeFolderDetails = (
   previous: FolderDetail[] | undefined | null,
@@ -43,7 +47,10 @@ export const mergeFolderDetails = (
   );
 };
 
-/** Sets one folder's UID status; unread counts and other folders stay as they are. */
+/**
+ * Sets one folder's UID status; unread counts and other folders stay as they
+ * are.
+ */
 export const withFolderStatus = (
   folders: FolderDetail[],
   folderName: string,
@@ -53,7 +60,10 @@ export const withFolderStatus = (
     ? folders.map((f) => (f.folder_name === folderName ? { ...f, status } : f))
     : folders;
 
-/** Sets one folder's unread count (from the server); other folders stay as they are. */
+/**
+ * Sets one folder's unread count (from the server); other folders stay as they
+ * are.
+ */
 export const withFolderUnreadCount = (
   folders: FolderDetail[],
   folderName: string,
@@ -82,8 +92,8 @@ export const localUnreadChangeCount = (folderName: string) =>
  * screen is up), so everything derived from it is right on the first request:
  * above all the Sent folder sent as `sent_folder` by the conversation list.
  *
- * Never rejects. On a failure or timeout the app opens with the stored list; the
- * request keeps running and useFoldersFullPath picks up its result.
+ * Never rejects. On a failure or timeout the app opens with the stored list;
+ * the request keeps running and useFoldersFullPath picks up its result.
  */
 export const loadWorkspaceFolders = async (
   queryClient: QueryClient,
@@ -104,7 +114,10 @@ export const loadWorkspaceFolders = async (
   await waitAtMost(load, timeoutMs, 'Could not load the folder list before opening the app:');
 };
 
-/** Waits for `load`, but no longer than `timeoutMs`. Never rejects; failures are logged. */
+/**
+ * Waits for `load`, but no longer than `timeoutMs`. Never rejects; failures are
+ * logged.
+ */
 export const waitAtMost = async (
   load: Promise<unknown>,
   timeoutMs: number,

@@ -31,14 +31,14 @@ export const NO_EXCLUSIONS: BulkExclusions = {};
 
 const rowUids = (row: EmailLike) => row.thread?.emailIds ?? [Number(row.id)];
 
-/** A row with only emails newer than max_uid can't be part of the selection */
+/** A row with only emails newer than max_uid can't be part of the selection. */
 export const isRowInBulkRange = (row: EmailLike, maxUid: number) =>
   rowUids(row).some((uid) => uid <= maxUid);
 
 export const isRowBulkSelected = (row: EmailLike, maxUid: number, exclusions: BulkExclusions) =>
   !exclusions[rowKey(row)] && isRowInBulkRange(row, maxUid);
 
-/** Unticks (excluded) or ticks these rows */
+/** Unticks (excluded) or ticks these rows. */
 export const setRowsExcluded = (
   exclusions: BulkExclusions,
   rows: EmailLike[],
@@ -72,15 +72,16 @@ export const refreshExclusions = (
   return next;
 };
 
-/** exclude_uids of the request: every UID of every unticked row, on any page */
+/** Exclude_uids of the request: every UID of every unticked row, on any page. */
 export const bulkExcludedUids = (exclusions: BulkExclusions): number[] => [
   ...new Set(Object.values(exclusions).flat()),
 ];
 
 /**
  * The running total across pages. Starts from the total at the moment of select
- * all, as mail arriving later is newer than max_uid and not selected. The current
- * total only counts when it is lower: emails have left the list since then.
+ * all, as mail arriving later is newer than max_uid and not selected. The
+ * current total only counts when it is lower: emails have left the list since
+ * then.
  */
 export const bulkCounts = (
   totalAtSelectAll: number,
@@ -96,13 +97,17 @@ export const bulkCounts = (
 export const countEmails = (count: number) =>
   `${count.toLocaleString('en-US')} email${count === 1 ? '' : 's'}`;
 
-/** Where the selection comes from: decides the wording of the banner */
+/** Where the selection comes from: decides the wording of the banner. */
 export type BulkScope = 'folder' | 'filter' | 'search';
 
 const scopeText = (scope: BulkScope) =>
-  scope === 'search' ? 'matching this search' : scope === 'filter' ? 'in this view' : 'in this folder';
+  scope === 'search'
+    ? 'matching this search'
+    : scope === 'filter'
+      ? 'in this view'
+      : 'in this folder';
 
-/** Offered once every row of the page is selected */
+/** Offered once every row of the page is selected. */
 export const bulkOfferText = (
   rowCount: number,
   totalEmails: number,
@@ -113,7 +118,7 @@ export const bulkOfferText = (
   action: `Select all ${countEmails(totalEmails)} ${scopeText(scope)}`,
 });
 
-/** Shown while the whole folder, filter or search is selected */
+/** Shown while the whole folder, filter or search is selected. */
 export const bulkSelectedText = (totalEmails: number, excluded: number, scope: BulkScope) => {
   const selected = Math.max(0, totalEmails - excluded);
   return excluded > 0
@@ -121,7 +126,7 @@ export const bulkSelectedText = (totalEmails: number, excluded: number, scope: B
     : `All ${countEmails(totalEmails)} ${scopeText(scope)} are selected.`;
 };
 
-/** Question and details of the confirmation */
+/** Question and details of the confirmation. */
 export const bulkConfirmText = (
   action: BulkAction,
   count: number,
@@ -160,7 +165,7 @@ export const bulkConfirmText = (
   }
 };
 
-/** Heading of the dialog while the action runs */
+/** Heading of the dialog while the action runs. */
 export const bulkProgressTitle = (action: BulkAction, destName?: string) => {
   switch (action) {
     case 'read':

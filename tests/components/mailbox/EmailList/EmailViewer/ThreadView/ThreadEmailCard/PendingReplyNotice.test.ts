@@ -19,11 +19,16 @@ import { Theme } from '@radix-ui/themes';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PENDING_REPLY_NOTICE, PendingReplyNotice } from '../../../../../../../src/components/mailbox/EmailList/EmailViewer/ThreadView/ThreadEmailCard/PendingReplyNotice';
+import {
+  PENDING_REPLY_NOTICE,
+  PendingReplyNotice,
+} from '../../../../../../../src/components/mailbox/EmailList/EmailViewer/ThreadView/ThreadEmailCard/PendingReplyNotice';
 
 describe('PendingReplyNotice', () => {
   it('shows a ! that explains itself to pointer, keyboard and screen reader users', () => {
-    const html = renderToStaticMarkup(createElement(Theme, null, createElement(PendingReplyNotice)));
+    const html = renderToStaticMarkup(
+      createElement(Theme, null, createElement(PendingReplyNotice))
+    );
     expect(html).toContain('>!</span>');
     expect(html).toContain('tabindex="0"');
     expect(html).toContain(`aria-label="${PENDING_REPLY_NOTICE}"`);

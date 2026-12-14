@@ -77,12 +77,7 @@ const Video = () => {
 
         <div className="flex items-center justify-center gap-2 text-xs text-[var(--accent-11)]">
           <FiExternalLink size={14} />
-          <a
-            href={MEET_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline"
-          >
+          <a href={MEET_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
             Click here if the new tab doesn't open automatically
           </a>
         </div>

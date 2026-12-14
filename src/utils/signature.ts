@@ -15,7 +15,6 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-
 /** Marks the signature block in the composer and in the sent email. */
 export const SIGNATURE_ATTR = 'data-signature';
 
@@ -27,32 +26,25 @@ const addStyle = (element: Element, declaration: string) => {
   element.setAttribute('style', own ? `${own}; ${declaration}` : declaration);
 };
 
-/**
- * The signature as the composer inserts it, in its own block.
- *
- * The editor puts text in paragraphs (`<div>Name</div>` becomes
- * `<div><p>Name</p></div>`), and mail clients put a blank line around each
- * paragraph, so those are sent without margin (prepareSignatureForSending). The
- * signature's own paragraphs keep the margin they always had.
- */
 export const wrapSignature = (html: string | undefined): string => {
   if (!html?.trim()) return '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
   doc.body.querySelectorAll('p').forEach((p) => {
-    if (!declaresMargin(p)) addStyle(p, 'margin: 1em 0');
+    if (!declaresMargin(p)) addStyle(p, 'margin: 0');
   });
   return `<div ${SIGNATURE_ATTR}="">${doc.body.innerHTML}</div>`;
 };
 
-/**
- * Before sending: the paragraphs the editor added in the signature get no
- * margin.
- */
+/** Before sending: the paragraphs the editor added in the signature get no. */
 export const prepareSignatureForSending = (html: string): string => {
   if (!html.includes(SIGNATURE_ATTR)) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
   let changed = false;
   doc.querySelectorAll(`[${SIGNATURE_ATTR}] p`).forEach((p) => {
+    if (!p.textContent?.trim() && !p.querySelector('img, br, table')) {
+      p.innerHTML = '<br>';
+      changed = true;
+    }
     if (declaresMargin(p)) return;
     addStyle(p, 'margin: 0');
     changed = true;

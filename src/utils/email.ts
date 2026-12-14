@@ -71,7 +71,6 @@ export const getEmailCountText = (count: number) => {
   return `${count} email${count !== 1 ? 's' : ''}`;
 };
 
-
 export interface EmailAttachment {
   filename: string;
   size: number; // in bytes
@@ -91,7 +90,7 @@ export interface SimplifiedEmail {
   attachmentCount?: number;
   // From the list/search API; embedded body images don't count
   has_attachment?: boolean;
-  /** id is the UID: unique only inside this folder */
+  /** Id is the UID: unique only inside this folder. */
   uid?: string;
   folderPath?: string;
   /** Conversation rows (search in conversation view) */

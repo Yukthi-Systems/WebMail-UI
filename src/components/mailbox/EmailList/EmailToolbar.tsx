@@ -72,18 +72,27 @@ interface Folder {
 
 interface EmailToolbarProps {
   checkedEmails: number[];
-  /** UIDs to move / copy: checkedEmails with conversation rows expanded to all their emails */
+  /**
+   * UIDs to move / copy: checkedEmails with conversation rows expanded to all
+   * their emails.
+   */
   actionEmailIds?: number[];
   /** Folder of those emails (the searched folder may differ from the open one) */
   actionFolder?: string;
   selectedCount: number;
   totalSelectedCount: number;
-  /** All emails of the folder, filter or search are selected, not only this page */
+  /**
+   * All emails of the folder, filter or search are selected, not only this
+   * page.
+   */
   bulkSelectedCount?: number;
-  /** Moves the whole selection while bulkSelectedCount is set */
+  /** Moves the whole selection while bulkSelectedCount is set. */
   onBulkMove?: (folder: { name: string; path: string }) => void;
   total_count: number;
-  /** Conversation view: emails in the listed conversations (total_count counts conversations) */
+  /**
+   * Conversation view: emails in the listed conversations (total_count counts
+   * conversations)
+   */
   total_emails?: number;
   total_pages: number;
   currentPage: number;
@@ -720,17 +729,9 @@ const EmailToolbar = ({
                               variant="soft"
                               size="2"
                               onClick={() => {}}
-                              title={
-                                isSpamFolder
-                                  ? 'Mark as Not Spam'
-                                  : 'Mark as Spam'
-                              }
+                              title={isSpamFolder ? 'Mark as Not Spam' : 'Mark as Spam'}
                             >
-                              {isSpamFolder ? (
-                                'Not Spam'
-                              ) : (
-                                <RiSpam2Line size={16} />
-                              )}
+                              {isSpamFolder ? 'Not Spam' : <RiSpam2Line size={16} />}
                             </Button>
 
                             <Button variant="soft" size="2" onClick={handleMoveClick} title="Move">
@@ -893,17 +894,9 @@ const EmailToolbar = ({
                       variant="soft"
                       size="2"
                       onClick={() => {}}
-                      title={
-                        isSpamFolder
-                          ? 'Mark as Not Spam'
-                          : 'Mark as Spam'
-                      }
+                      title={isSpamFolder ? 'Mark as Not Spam' : 'Mark as Spam'}
                     >
-                      {isSpamFolder ? (
-                        'Not Spam'
-                      ) : (
-                        <RiSpam2Line size={16} />
-                      )}
+                      {isSpamFolder ? 'Not Spam' : <RiSpam2Line size={16} />}
                     </Button>
 
                     <Button
@@ -1039,7 +1032,9 @@ const EmailToolbar = ({
               />
 
               {hasSelection && (
-                <span className="text-sm text-[var(--gray-11)]">{(bulkSelectedCount ?? selectedCount).toLocaleString('en-US')} selected</span>
+                <span className="text-sm text-[var(--gray-11)]">
+                  {(bulkSelectedCount ?? selectedCount).toLocaleString('en-US')} selected
+                </span>
               )}
             </div>
 
@@ -1151,17 +1146,9 @@ const EmailToolbar = ({
                       variant="soft"
                       size="2"
                       onClick={() => {}}
-                      title={
-                        isSpamFolder
-                          ? 'Mark as Not Spam'
-                          : 'Mark as Spam'
-                      }
+                      title={isSpamFolder ? 'Mark as Not Spam' : 'Mark as Spam'}
                     >
-                      {isSpamFolder ? (
-                        'Not Spam'
-                      ) : (
-                        <RiSpam2Line size={16} />
-                      )}
+                      {isSpamFolder ? 'Not Spam' : <RiSpam2Line size={16} />}
                     </Button>
 
                     <Button

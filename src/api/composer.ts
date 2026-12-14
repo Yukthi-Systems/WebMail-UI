@@ -66,10 +66,9 @@ function base64ToBlob(base64: string, mimeType = 'application/octet-stream'): Bl
 }
 
 /**
- * Adds the attachments and inline images to the form. A file the user
- * attached that can't be read stops with a clear message (it must not go
- * missing silently); a damaged inline image is left out, so it never blocks
- * the send.
+ * Adds the attachments and inline images to the form. A file the user attached
+ * that can't be read stops with a clear message (it must not go missing
+ * silently); a damaged inline image is left out, so it never blocks the send.
  */
 function appendFiles(
   formData: FormData,

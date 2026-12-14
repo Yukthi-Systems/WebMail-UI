@@ -39,7 +39,6 @@ import {
   type SpecialFolderKind,
 } from '../utils/folderUtils';
 
-
 export function useFolders() {
   return useQuery<EmailFolders, Error>({
     queryKey: ['folders'],
@@ -95,7 +94,6 @@ interface FolderItem {
 
 // Update the hook to handle the correct data structure
 export const useFoldersDropdown = () => {
- 
   const { data, ...queryResult } = useQuery<FolderItem[] | FoldersFullPathResponse>({
     queryKey: ['foldersFullPath'],
     queryFn: foldersFullPath as unknown as () => Promise<FolderItem[] | FoldersFullPathResponse>,
@@ -214,9 +212,10 @@ const LEGACY_SPECIAL_NAMES: Record<SpecialFolderKind, string[]> = {
 /**
  * Paths of the special folders for this mailbox (e.g. "INBOX/Sent" on servers
  * that keep every folder under INBOX), with the usual names as fallback, plus:
- * - isFolder(folder, kind): is this folder the Sent / Drafts / Trash / Spam one
- * - settingsKey(folder): key of the folder in userSettings.folders ('inbox',
- *   'sent', ...), which are stored by role, not by path
+ *
+ * - IsFolder(folder, kind): is this folder the Sent / Drafts / Trash / Spam one.
+ * - SettingsKey(folder): key of the folder in userSettings.folders ('inbox',
+ *   'sent', ...), which are stored by role, not by path.
  *
  * For Sent, isFolder accepts every sent folder ("INBOX/Sent Messages" next to
  * "INBOX/Sent"), so they all list recipients and search by To like Sent does.

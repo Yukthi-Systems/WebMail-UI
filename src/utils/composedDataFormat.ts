@@ -122,7 +122,7 @@ export const formatComposedEmailData = (
     isDraft?: boolean;
     messageId?: string;
     readReceipt?: boolean;
-    /** Damaged images were left out of the email; tell the user */
+    /** Damaged images were left out of the email; tell the user. */
     onBrokenImages?: (count: number) => void;
   }
 ): ComposerRequest & { in_line_attachments: InlineAttachment[] } => {

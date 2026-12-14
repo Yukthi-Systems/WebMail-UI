@@ -270,8 +270,8 @@ export const getSentFolderPath = (folders: SpecialFolderCandidate[] | undefined 
 /**
  * IMAP path for a new top-level folder. On servers that keep every folder under
  * "INBOX/" (see getInboxNamespacePrefix) a bare name would be outside the
- * namespace and rejected, so it is created as "INBOX/<name>" (still shown at the
- * top level). Elsewhere the name is used as is.
+ * namespace and rejected, so it is created as "INBOX/<name>" (still shown at
+ * the top level). Elsewhere the name is used as is.
  */
 export const toTopLevelFolderPath = (
   name: string,

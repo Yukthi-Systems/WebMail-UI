@@ -157,7 +157,11 @@ export function useEmailThreads(
   folder: string,
   page: number = 1,
   perPage: number = 50,
-  { sortOrder = DEFAULT_EMAIL_SORT.sortOrder, filterBy = 'all', sentFolder }: ThreadListOptions = {},
+  {
+    sortOrder = DEFAULT_EMAIL_SORT.sortOrder,
+    filterBy = 'all',
+    sentFolder,
+  }: ThreadListOptions = {},
   enabled = true
 ) {
   const queryClient = useQueryClient();

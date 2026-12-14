@@ -34,7 +34,6 @@ function isExternal(url: string): boolean {
   return /^https?:\/\//i.test(normalized) || /^https?:\//i.test(normalized);
 }
 
-
 export function sanitizeEmailHtml(html: string): string {
   // FORCE_BODY keeps leading <style> blocks that would otherwise be dropped
   return DOMPurify.sanitize(html, { FORCE_BODY: true, ADD_ATTR: ['target'] }) as string;
@@ -69,7 +68,6 @@ export function sanitizeHTMLContent(html: string, blockExternalMedia = true): st
 
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = sanitizedString;
-
 
   if (blockExternalMedia) {
     tempDiv.querySelectorAll('style').forEach((styleEl) => {

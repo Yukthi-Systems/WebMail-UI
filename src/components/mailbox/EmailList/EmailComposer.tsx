@@ -115,7 +115,7 @@ interface ComposerBasicData {
 interface EmailComposerProps {
   email: Email | null;
   mode: 'reply' | 'replyAll' | 'forward' | 'new' | 'draft' | 'editAsNew';
-  /** changed: something was sent or saved (the folder list needs a refresh) */
+  /** Changed: something was sent or saved (the folder list needs a refresh) */
   onClose: (changed?: boolean) => void;
   onSend: () => void;
   onSendDraft?: (email: Email) => void;
@@ -216,8 +216,8 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
   const queryClient = useQueryClient();
   /**
    * After /email/send succeeded: show a reply in its open conversation as a
-   * preview. Its copy reaches the Sent folder
-   * through a queue later, and the conversation only reloads when the user asks.
+   * preview. Its copy reaches the Sent folder through a queue later, and the
+   * conversation only reloads when the user asks.
    */
   const announceSent = (sent: Record<string, unknown>) => {
     if (email && (mode === 'reply' || mode === 'replyAll')) {
@@ -227,9 +227,7 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
         id: `pending-${String(sent.message_id || Date.now())}`,
         folderPath: specialFolders.sent,
         From: currentEmail?.name ? `${currentEmail.name} <${me}>` : me,
-        To: recipients
-          .map((r) => (r.name ? `${r.name} <${r.email}>` : r.email || ''))
-          .join(', '),
+        To: recipients.map((r) => (r.name ? `${r.name} <${r.email}>` : r.email || '')).join(', '),
         Subject: String(sent.subject || ''),
         Date: new Date().toUTCString(),
         FLAGS: ['\\Seen'],
@@ -605,8 +603,7 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
             }
           } else {
             toast.error({
-              description:
-                'Could not load the original message. Its content will not be included.',
+              description: 'Could not load the original message. Its content will not be included.',
             });
             quotedBlock =
               mode === 'reply' || mode === 'replyAll'
@@ -1224,214 +1221,217 @@ const EmailComposer = ({ email, mode, onClose, onSend }: EmailComposerProps) => 
 
   return (
     <>
-    <CustomModal
-      isOpen={composerOpen}
-      isFullView={fullViewEnabled}
-      onToggleFullView={() => setFullViewEnabled((prev) => !prev)}
-      onClose={handleComposerCancel}
-      position="bottom-right"
-      blocking={false}
-      fillContent
-      title={
-        mode === 'reply'
-          ? 'Reply'
-          : mode === 'replyAll'
-            ? 'Reply All'
-            : mode === 'forward'
-              ? 'Forward'
-              : mode === 'editAsNew'
-                ? 'Edit as New'
-                : 'New Message'
-      }
-      footer={
-        <ComposerFooter
-          onAttach={() => attachmentsRef.current?.openPicker()}
-          optionsStripProps={{
-            onTouchStart: handleStripTouchStart,
-            onTouchMove: handleStripTouchMove,
-            onClickCapture: handleStripClickCapture,
-          }}
-          options={
-            <>
-              <div className="shrink-0 px-2">
-                <EmailPriorityField priority={priority} onChange={setPriority} />
-              </div>
-              <ReadReceiptField checked={readReceipt} onChange={setReadReceipt} />
-            </>
-          }
-          onCancel={handleComposerCancel}
-          cancelDisabled={isLoading}
-          draft={{
-            onClick: handleSaveDraft,
-            disabled: isLoading || isQuotaExceeded || isDrafting,
-            dimmed:
-              !composerData.to?.length &&
-              !(toRef.current as unknown as { inputValue?: string })?.inputValue,
-            isSaving: isDrafting,
-            title: !composerData.to?.length ? 'At least one recipient required to save draft' : '',
-            quotaExceeded: isQuotaExceeded,
-          }}
-          send={{ onClick: handleSend, disabled: isLoading, isSending }}
-        />
-      }
-    >
-      <div {...getRootProps()} className="relative outline-none h-full flex flex-col">
-        <input {...getInputProps()} />
-        {isDragActive && <ComposerDropOverlay />}
-        {isLoading && (
-          <div className="flex items-center justify-center py-8">
-            <div className="text-[var(--gray-11)]">Loading email content...</div>
-          </div>
-        )}
+      <CustomModal
+        isOpen={composerOpen}
+        isFullView={fullViewEnabled}
+        onToggleFullView={() => setFullViewEnabled((prev) => !prev)}
+        onClose={handleComposerCancel}
+        position="bottom-right"
+        blocking={false}
+        fillContent
+        title={
+          mode === 'reply'
+            ? 'Reply'
+            : mode === 'replyAll'
+              ? 'Reply All'
+              : mode === 'forward'
+                ? 'Forward'
+                : mode === 'editAsNew'
+                  ? 'Edit as New'
+                  : 'New Message'
+        }
+        footer={
+          <ComposerFooter
+            onAttach={() => attachmentsRef.current?.openPicker()}
+            optionsStripProps={{
+              onTouchStart: handleStripTouchStart,
+              onTouchMove: handleStripTouchMove,
+              onClickCapture: handleStripClickCapture,
+            }}
+            options={
+              <>
+                <div className="shrink-0 px-2">
+                  <EmailPriorityField priority={priority} onChange={setPriority} />
+                </div>
+                <ReadReceiptField checked={readReceipt} onChange={setReadReceipt} />
+              </>
+            }
+            onCancel={handleComposerCancel}
+            cancelDisabled={isLoading}
+            draft={{
+              onClick: handleSaveDraft,
+              disabled: isLoading || isQuotaExceeded || isDrafting,
+              dimmed:
+                !composerData.to?.length &&
+                !(toRef.current as unknown as { inputValue?: string })?.inputValue,
+              isSaving: isDrafting,
+              title: !composerData.to?.length
+                ? 'At least one recipient required to save draft'
+                : '',
+              quotaExceeded: isQuotaExceeded,
+            }}
+            send={{ onClick: handleSend, disabled: isLoading, isSending }}
+          />
+        }
+      >
+        <div {...getRootProps()} className="relative outline-none h-full flex flex-col">
+          <input {...getInputProps()} />
+          {isDragActive && <ComposerDropOverlay />}
+          {isLoading && (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-[var(--gray-11)]">Loading email content...</div>
+            </div>
+          )}
 
-        {!isLoading && (
-          <>
-            {/* Quota Warning */}
-            {isQuotaExceeded && (
-              <div className="shrink-0 px-3 py-2 bg-yellow-50 border-l-4 border-yellow-400">
-                <div className="text-yellow-700 text-sm">
-                  <strong>Storage Quota Exceeded:</strong> Draft saving is disabled because storage
-                  is {folderQuota?.used_percent}% full. Please free up space to save drafts.
+          {!isLoading && (
+            <>
+              {/* Quota Warning */}
+              {isQuotaExceeded && (
+                <div className="shrink-0 px-3 py-2 bg-yellow-50 border-l-4 border-yellow-400">
+                  <div className="text-yellow-700 text-sm">
+                    <strong>Storage Quota Exceeded:</strong> Draft saving is disabled because
+                    storage is {folderQuota?.used_percent}% full. Please free up space to save
+                    drafts.
+                  </div>
+                </div>
+              )}
+
+              {/* Recipient Fields */}
+              <div className="shrink-0 relative border-b border-[var(--gray-4)] px-2">
+                <RecipientField
+                  ref={toRef}
+                  label="To"
+                  placeholder="Recipients email address"
+                  value={(composerData.to as unknown as RecipientEmailAddress[]) || []}
+                  onChange={(emailAddresses) => updateComposerData({ to: emailAddresses })}
+                />
+
+                <div className="flex gap-4 absolute right-3 top-1.5 z-50">
+                  <button
+                    onClick={() => toggleField('cc')}
+                    className="text-[var(--gray-11)] hover:text-[var(--gray-12)] text-sm"
+                  >
+                    Cc
+                  </button>
+                  <button
+                    onClick={() => toggleField('bcc')}
+                    className="text-[var(--gray-11)] hover:text-[var(--gray-12)] text-sm"
+                  >
+                    Bcc
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* Recipient Fields */}
-            <div className="shrink-0 relative border-b border-[var(--gray-4)] px-2">
-              <RecipientField
-                ref={toRef}
-                label="To"
-                placeholder="Recipients email address"
-                value={(composerData.to as unknown as RecipientEmailAddress[]) || []}
-                onChange={(emailAddresses) => updateComposerData({ to: emailAddresses })}
-              />
+              {fieldVisibility.cc && (
+                <div className="shrink-0 border-b border-[var(--gray-4)] px-2">
+                  <RecipientField
+                    ref={ccRef}
+                    label="Cc"
+                    placeholder="Enter cc email address"
+                    value={(composerData.cc as unknown as RecipientEmailAddress[]) || []}
+                    onChange={(emailAddresses) => updateComposerData({ cc: emailAddresses })}
+                  />
+                </div>
+              )}
 
-              <div className="flex gap-4 absolute right-3 top-1.5 z-50">
-                <button
-                  onClick={() => toggleField('cc')}
-                  className="text-[var(--gray-11)] hover:text-[var(--gray-12)] text-sm"
-                >
-                  Cc
-                </button>
-                <button
-                  onClick={() => toggleField('bcc')}
-                  className="text-[var(--gray-11)] hover:text-[var(--gray-12)] text-sm"
-                >
-                  Bcc
-                </button>
-              </div>
-            </div>
+              {fieldVisibility.bcc && (
+                <div className="shrink-0 border-b border-[var(--gray-4)] px-2">
+                  <RecipientField
+                    ref={bccRef}
+                    label="Bcc"
+                    placeholder="Enter bcc email address"
+                    value={(composerData.bcc as unknown as RecipientEmailAddress[]) || []}
+                    onChange={(emailAddresses) => updateComposerData({ bcc: emailAddresses })}
+                  />
+                </div>
+              )}
 
-            {fieldVisibility.cc && (
+              {/* Subject Field */}
               <div className="shrink-0 border-b border-[var(--gray-4)] px-2">
-                <RecipientField
-                  ref={ccRef}
-                  label="Cc"
-                  placeholder="Enter cc email address"
-                  value={(composerData.cc as unknown as RecipientEmailAddress[]) || []}
-                  onChange={(emailAddresses) => updateComposerData({ cc: emailAddresses })}
+                <SubjectField
+                  value={composerData.subject || ''}
+                  onChange={(subject) => updateComposerData({ subject })}
                 />
               </div>
-            )}
 
-            {fieldVisibility.bcc && (
-              <div className="shrink-0 border-b border-[var(--gray-4)] px-2">
-                <RecipientField
-                  ref={bccRef}
-                  label="Bcc"
-                  placeholder="Enter bcc email address"
-                  value={(composerData.bcc as unknown as RecipientEmailAddress[]) || []}
-                  onChange={(emailAddresses) => updateComposerData({ bcc: emailAddresses })}
-                />
-              </div>
-            )}
-
-            {/* Subject Field */}
-            <div className="shrink-0 border-b border-[var(--gray-4)] px-2">
-              <SubjectField
-                value={composerData.subject || ''}
-                onChange={(subject) => updateComposerData({ subject })}
-              />
-            </div>
-
-            {/* One writing space: the reply and the quoted original, one toolbar */}
-            <div className="flex-1 min-h-[240px]">
-              <ContentEditor
-                fill
-                onChange={({ html, text }) =>
-                  updateComposerData({
-                    html: html,
-                    text: text,
-                  })
-                }
-                value={composerData.html || ''}
-                // Not for a new message: that one starts at the To field
-                focusStartKey={mode !== 'new' && email ? `${email.id}:${mode}` : undefined}
-                onContentLoaded={(html) => {
-                  if (!originalQuoteRef.current.normalized) {
-                    originalQuoteRef.current = {
-                      ...originalQuoteRef.current,
-                      normalized: extractQuote(html),
-                    };
+              {/* One writing space: the reply and the quoted original, one toolbar */}
+              <div className="flex-1 min-h-[240px]">
+                <ContentEditor
+                  fill
+                  onChange={({ html, text }) =>
+                    updateComposerData({
+                      html: html,
+                      text: text,
+                    })
                   }
-                }}
+                  value={composerData.html || ''}
+                  // Not for a new message: that one starts at the To field
+                  focusStartKey={mode !== 'new' && email ? `${email.id}:${mode}` : undefined}
+                  onContentLoaded={(html) => {
+                    if (!originalQuoteRef.current.normalized) {
+                      originalQuoteRef.current = {
+                        ...originalQuoteRef.current,
+                        normalized: extractQuote(html),
+                      };
+                    }
+                  }}
+                />
+              </div>
+
+              <AttachmentUploader
+                ref={attachmentsRef}
+                attachments={composerData.attachments || []}
+                onAttachmentsChange={(newAttachments) =>
+                  updateComposerData({ attachments: newAttachments })
+                }
               />
-            </div>
+            </>
+          )}
+        </div>
+      </CustomModal>
+      {/* Forgotten Attachment Confirmation Modal */}
+      <Dialog.Root open={showAttachmentConfirm} onOpenChange={setShowAttachmentConfirm}>
+        <Dialog.Content style={{ maxWidth: 450, borderRadius: 8 }}>
+          <Dialog.Title>
+            <Flex align="center" gap="2">
+              <FaExclamationTriangle color="#f59e0b" />
+              Did you forget to attach a file?
+            </Flex>
+          </Dialog.Title>
 
-            <AttachmentUploader
-              ref={attachmentsRef}
-              attachments={composerData.attachments || []}
-              onAttachmentsChange={(newAttachments) =>
-                updateComposerData({ attachments: newAttachments })
-              }
-            />
-          </>
-        )}
-      </div>
-    </CustomModal>
-    {/* Forgotten Attachment Confirmation Modal */}
-    <Dialog.Root open={showAttachmentConfirm} onOpenChange={setShowAttachmentConfirm}>
-      <Dialog.Content style={{ maxWidth: 450, borderRadius: 8 }}>
-        <Dialog.Title>
-          <Flex align="center" gap="2">
-            <FaExclamationTriangle color="#f59e0b" />
-            Did you forget to attach a file?
-          </Flex>
-        </Dialog.Title>
-
-        <Box py="4">
-          <Text size="2" color="gray">
-            Your message mentions an attachment, but no files are attached to this email.
-          </Text>
-
-          <Box mt="4" p="3" style={{ backgroundColor: 'var(--yellow-2)', borderRadius: 6 }}>
-            <Text size="2" color="yellow">
-              Are you sure you want to send this without attaching anything?
+          <Box py="4">
+            <Text size="2" color="gray">
+              Your message mentions an attachment, but no files are attached to this email.
             </Text>
-          </Box>
-        </Box>
 
-        <Flex gap="3" justify="end">
-          <Dialog.Close>
-            <Button variant="soft" color="gray" onClick={() => setShowAttachmentConfirm(false)}>
-              Cancel
+            <Box mt="4" p="3" style={{ backgroundColor: 'var(--yellow-2)', borderRadius: 6 }}>
+              <Text size="2" color="yellow">
+                Are you sure you want to send this without attaching anything?
+              </Text>
+            </Box>
+          </Box>
+
+          <Flex gap="3" justify="end">
+            <Dialog.Close>
+              <Button variant="soft" color="gray" onClick={() => setShowAttachmentConfirm(false)}>
+                Cancel
+              </Button>
+            </Dialog.Close>
+            <Button
+              variant="solid"
+              color="red"
+              onClick={() => {
+                if (pendingSendAction) {
+                  pendingSendAction();
+                }
+                setShowAttachmentConfirm(false);
+              }}
+            >
+              Send anyway
             </Button>
-          </Dialog.Close>
-          <Button
-            variant="solid"
-            color="red"
-            onClick={() => {
-              if (pendingSendAction) {
-                pendingSendAction();
-              }
-              setShowAttachmentConfirm(false);
-            }}
-          >
-            Send anyway
-          </Button>
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+          </Flex>
+        </Dialog.Content>
+      </Dialog.Root>
     </>
   );
 };

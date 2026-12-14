@@ -22,7 +22,7 @@ interface BulkSelectBannerProps {
   disabled?: boolean;
 }
 
-/** Above the list: offers to select everything, or to clear that selection */
+/** Above the list: offers to select everything, or to clear that selection. */
 const BulkSelectBanner = ({ message, actionLabel, onAction, disabled }: BulkSelectBannerProps) => (
   <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-sm text-center bg-[var(--accent-3)] text-[var(--gray-12)] border-b border-[var(--gray-5)]">
     <span>{message}</span>

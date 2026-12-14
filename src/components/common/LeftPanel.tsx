@@ -47,12 +47,12 @@ interface NavigationItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   path: string;
-  /** Unread count: shown as a red dot */
+  /** Unread count: shown as a red dot. */
   badge?: number;
   /** Short text badge, e.g. "New" */
   tag?: string;
   matchPattern?: string;
-  /** Another app: opens in a new tab */
+  /** Another app: opens in a new tab. */
   external?: boolean;
 }
 

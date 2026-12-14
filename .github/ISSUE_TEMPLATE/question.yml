@@ -1,7 +1,7 @@
 name: ❓ Question / Support
 description: Ask a question about using or setting up Yukthi Webmail
-title: "[Question]: "
-labels: ["question"]
+title: '[Question]: '
+labels: ['question']
 body:
   - type: markdown
     attributes:

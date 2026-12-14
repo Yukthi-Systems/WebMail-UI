@@ -43,7 +43,13 @@ const apiThread = (overrides: Partial<ApiThread> = {}): ApiThread => ({
   is_flagged: false,
   has_attachment: true,
   participants: ['Alice <alice@x.com>', 'Me <me@x.com>'],
-  latest: { id: '67', uid: '67', From: 'Alice <alice@x.com>', FLAGS: ['\\Seen'], Subject: 'Re: Project A' },
+  latest: {
+    id: '67',
+    uid: '67',
+    From: 'Alice <alice@x.com>',
+    FLAGS: ['\\Seen'],
+    Subject: 'Re: Project A',
+  },
   last_message: { id: '310', uid: '310', From: 'Me <me@x.com>', folder_path: 'Sent' },
   ...overrides,
 });
@@ -102,7 +108,11 @@ describe('threadToRow', () => {
 
   it('works without Sent data (listing the Sent folder itself)', () => {
     const row = threadToRow(
-      apiThread({ sent_email_ids: undefined, sent_folder_path: undefined, last_message: undefined }),
+      apiThread({
+        sent_email_ids: undefined,
+        sent_folder_path: undefined,
+        last_message: undefined,
+      }),
       'Sent'
     );
     expect(row.thread?.sentEmailIds).toEqual([]);

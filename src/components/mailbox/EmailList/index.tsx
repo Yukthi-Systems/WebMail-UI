@@ -945,8 +945,9 @@ const EmailList = ({
   };
 
   /**
-   * Flag: the row's latest email. Unflag: every email of a conversation.
-   * Rows already in that state are skipped (a conversation shows flagged if any email is).
+   * Flag: the row's latest email. Unflag: every email of a conversation. Rows
+   * already in that state are skipped (a conversation shows flagged if any
+   * email is).
    */
   const flagTargets = (rowIds: number[], unflag: boolean) => {
     const rows = rowIds.filter((id) => {
@@ -1312,7 +1313,10 @@ const EmailList = ({
     if (bulkSelection.selection || bulkSelection.isSelecting) {
       const rows =
         shiftKey && lastSelectedIndex !== null && index !== undefined
-          ? emailArray.slice(Math.min(lastSelectedIndex, index), Math.max(lastSelectedIndex, index) + 1)
+          ? emailArray.slice(
+              Math.min(lastSelectedIndex, index),
+              Math.max(lastSelectedIndex, index) + 1
+            )
           : emailArray.filter((email) => Number(email.id) === idNum);
       bulkSelection.setExclusions((current) =>
         setRowsExcluded(current, rows as unknown as EmailLike[], !isSelected)
@@ -1486,9 +1490,9 @@ const EmailList = ({
     !!email && specialFolders.isFolder(email.folderPath || listFolder, 'drafts');
 
   /**
-   * A draft opens in the composer, like Gmail: there is nothing to read, only to
-   * finish and send. Not a second time if it is already open; not over another
-   * email being written, which would lose it.
+   * A draft opens in the composer, like Gmail: there is nothing to read, only
+   * to finish and send. Not a second time if it is already open; not over
+   * another email being written, which would lose it.
    */
   const openDraft = (email: Email) => {
     setIsSelectionMode(false);

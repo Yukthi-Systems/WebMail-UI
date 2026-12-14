@@ -267,8 +267,8 @@ const EmailQuote = Node.create({
 });
 
 /**
- * The signature, in its own block so it keeps its look: the editor's table
- * grid is not drawn in it (see the CSS below). See utils/signature.ts.
+ * The signature, in its own block so it keeps its look: the editor's table grid
+ * is not drawn in it (see the CSS below). See utils/signature.ts.
  */
 const EmailSignature = Node.create({
   name: 'emailSignature',
@@ -372,13 +372,21 @@ const parsedStyleAttribute = {
   },
 };
 const CELL_ATTRIBUTES = ['align', 'valign', 'bgcolor', 'width', 'height', 'background'];
-const TABLE_ATTRIBUTES = ['width', 'align', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'background'];
+const TABLE_ATTRIBUTES = [
+  'width',
+  'align',
+  'bgcolor',
+  'border',
+  'cellpadding',
+  'cellspacing',
+  'background',
+];
 
 /**
- * How a table shows in the editor. Tiptap's own view draws a bare <table>, so
- * a quoted or signature table lost its style, width, spacing and background
- * while editing (the sent html kept them). This one shows them. Column sizing
- * is as in tiptap's view: a minimum width per column, so wide tables scroll.
+ * How a table shows in the editor. Tiptap's own view draws a bare <table>, so a
+ * quoted or signature table lost its style, width, spacing and background while
+ * editing (the sent html kept them). This one shows them. Column sizing is as
+ * in tiptap's view: a minimum width per column, so wide tables scroll.
  */
 class EmailTableView implements NodeView {
   node: ProseMirrorNode;

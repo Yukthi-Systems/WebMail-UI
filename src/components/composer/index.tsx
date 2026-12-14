@@ -1127,7 +1127,9 @@ const Composer = () => {
         onToggleFullView={() => setFullViewEnabled((prev) => !prev)}
         footer={
           <ComposerFooter
-            onAttach={show_attach_file_button ? () => attachmentsRef.current?.openPicker() : undefined}
+            onAttach={
+              show_attach_file_button ? () => attachmentsRef.current?.openPicker() : undefined
+            }
             optionsStripProps={{
               onTouchStart: handleStripTouchStart,
               onTouchMove: handleStripTouchMove,

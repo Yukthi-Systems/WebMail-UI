@@ -150,12 +150,28 @@ describe('signature when sent', () => {
     paragraphs.forEach((p) => expect(p.getAttribute('style')).toContain('margin: 0'));
   });
 
-  it("keeps the signature's own paragraphs spaced as before", async () => {
+  it('spaces the lines as the signature editor shows them (no blank line between)', async () => {
     const { html } = loadInComposer('<p>Regards,</p><p>Example Name</p>');
     const doc = await send(html);
-    doc
-      .querySelectorAll(`[${SIGNATURE_ATTR}] p`)
-      .forEach((p) => expect(p.getAttribute('style')).toBe('margin: 1em 0'));
+    const paragraphs = Array.from(doc.querySelectorAll(`[${SIGNATURE_ATTR}] p`));
+    expect(paragraphs).toHaveLength(2);
+    paragraphs.forEach((p) => expect(p.getAttribute('style')).toBe('margin: 0'));
+  });
+
+  it('keeps a margin the signature sets itself', async () => {
+    const { html } = loadInComposer('<p style="margin: 12px 0">Example Name</p>');
+    const doc = await send(html);
+    expect(doc.querySelector(`[${SIGNATURE_ATTR}] p`)?.getAttribute('style')).toContain(
+      'margin: 12px 0'
+    );
+  });
+
+  it('keeps an empty line as an empty line', async () => {
+    const { html } = loadInComposer('<p>Example Name</p><p></p><p>Bangalore</p>');
+    const doc = await send(html);
+    const paragraphs = Array.from(doc.querySelectorAll(`[${SIGNATURE_ATTR}] p`));
+    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs[1].innerHTML).toBe('<br>');
   });
 });
 

@@ -25,14 +25,13 @@ const statusOf = (error: unknown) => (error instanceof HttpError ? error.status 
 
 export const shouldRetry =
   (maxRetries: number) =>
-    (failureCount: number, error: Error): boolean => {
-      if (/session/i.test(error?.message ?? '')) return false;
-      const status = statusOf(error);
-      if (status !== undefined && !TRANSIENT.has(status)) return false;
-      const limit = status !== undefined && BUSY.has(status) ? Math.min(1, maxRetries) : maxRetries;
-      return failureCount < limit;
-    };
-
+  (failureCount: number, error: Error): boolean => {
+    if (/session/i.test(error?.message ?? '')) return false;
+    const status = statusOf(error);
+    if (status !== undefined && !TRANSIENT.has(status)) return false;
+    const limit = status !== undefined && BUSY.has(status) ? Math.min(1, maxRetries) : maxRetries;
+    return failureCount < limit;
+  };
 
 export const retryDelay = (failureCount: number, error: Error): number => {
   const base = BUSY.has(statusOf(error) ?? 0) ? 3000 : 1000;
@@ -43,6 +42,5 @@ export const retryDelay = (failureCount: number, error: Error): number => {
 export const QUERY_RETRY = { retry: shouldRetry(2), retryDelay } as const;
 
 export const SAFE_CHANGE_RETRY = { retry: shouldRetry(1), retryDelay } as const;
-
 
 export const NO_RETRY = { retry: false } as const;

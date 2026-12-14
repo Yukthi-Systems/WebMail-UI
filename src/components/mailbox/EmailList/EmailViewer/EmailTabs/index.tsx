@@ -29,7 +29,10 @@ import { useSendMail } from '../../../../../hooks/useComposer';
 import { generateMessageId, type ComposerRequest } from '../../../../../api/composer';
 import { useToast } from '../../../../../hooks/useToast';
 import { useSpecialFolderPaths } from '../../../../../hooks/useFolders';
-import { buildReplyHeaders, formatComposedEmailData } from '../../../../../utils/replyForwardHelper';
+import {
+  buildReplyHeaders,
+  formatComposedEmailData,
+} from '../../../../../utils/replyForwardHelper';
 
 // Loose shape covering both postal-mime attachments and the composer's local
 // payload shape — filename deliberately excludes `null` (postal-mime's real

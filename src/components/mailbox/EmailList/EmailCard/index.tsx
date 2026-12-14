@@ -37,7 +37,7 @@ import type { SimplifiedEmail } from '../../../../utils/email';
 interface EmailCardProps {
   email: SimplifiedEmail;
   onEmailClick?: (email: SimplifiedEmail) => void;
-  /** Double-click: open the email in the large view */
+  /** Double-click: open the email in the large view. */
   onEmailDoubleClick?: (email: SimplifiedEmail) => void;
   isSelected?: boolean;
   onSelectionChange?: (
@@ -56,7 +56,10 @@ interface EmailCardProps {
   isActive?: boolean;
   onDragStart?: (emailIds: number[]) => void;
   onDragEnd?: () => void;
-  /** The current selection: read when a drag starts, so a selection change doesn't re-render every row */
+  /**
+   * The current selection: read when a drag starts, so a selection change
+   * doesn't re-render every row.
+   */
   getCheckedEmails?: () => number[];
   isKeyboardFocused?: boolean;
   id?: string;
@@ -678,7 +681,9 @@ const EmailCard = ({
               <button
                 onClick={handleDeleteClick}
                 className="p-1.5 bg-[var(--gray-1)] hover:bg-[var(--red-3)] border border-[var(--gray-5)] rounded-md shadow-sm transition-all duration-150 hover:scale-105 group/delete"
-                title={specialFolders.isFolder(folder, 'trash') ? 'Delete Permanently' : 'Move to Trash'}
+                title={
+                  specialFolders.isFolder(folder, 'trash') ? 'Delete Permanently' : 'Move to Trash'
+                }
               >
                 <FaTrash className="w-3 h-3 text-[var(--gray-11)] group-hover/delete:text-[var(--red-11)]" />
               </button>
@@ -714,7 +719,13 @@ const EmailCard = ({
                     }
                     onSelectionChange?.(email.id, !isSelected, index);
                   }}
-                  title={isSelectionMode ? (isSelected ? 'Deselect email' : 'Select email') : 'Select email'}
+                  title={
+                    isSelectionMode
+                      ? isSelected
+                        ? 'Deselect email'
+                        : 'Select email'
+                      : 'Select email'
+                  }
                 >
                   <BIMIAvatar
                     name={senderName}
@@ -769,7 +780,11 @@ const EmailCard = ({
                           <button
                             onClick={handleDeleteClick}
                             className="p-1 hover:bg-[var(--red-3)] rounded transition-colors group/mobile-delete"
-                            title={specialFolders.isFolder(folder, 'trash') ? 'Delete Permanently' : 'Move to Trash'}
+                            title={
+                              specialFolders.isFolder(folder, 'trash')
+                                ? 'Delete Permanently'
+                                : 'Move to Trash'
+                            }
                           >
                             <FaTrash className="w-3 h-3 text-[var(--gray-10)] group-hover/mobile-delete:text-[var(--red-11)]" />
                           </button>

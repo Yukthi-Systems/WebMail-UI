@@ -38,7 +38,6 @@ import { getCompanySlugFromPath } from './utils/routeUtils.ts';
 import { initAppUpdates, reloadIfStaleBuild } from './utils/appUpdate.ts';
 import { UpdateBanner } from './components/common/UpdateBanner.tsx';
 
-
 (window as Window & { recaptchaOptions?: { useRecaptchaNet?: boolean } }).recaptchaOptions = {
   useRecaptchaNet: true,
 };

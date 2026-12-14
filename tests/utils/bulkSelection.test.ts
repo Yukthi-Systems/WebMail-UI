@@ -18,7 +18,7 @@ import type { EmailLike, ThreadInfo } from '../../src/utils/threads';
 
 const email = (id: number): EmailLike => ({ id: String(id) });
 
-/** A conversation row: its id is the latest UID, its thread id the oldest */
+/** A conversation row: its id is the latest UID, its thread id the oldest. */
 const conversation = (...emailIds: number[]): EmailLike => ({
   id: String(emailIds[emailIds.length - 1]),
   thread: { threadId: String(emailIds[0]), emailIds } as ThreadInfo,
@@ -192,7 +192,9 @@ describe('texts', () => {
   });
 
   it('shows what is left out of the selection', () => {
-    expect(bulkSelectedText(14937, 0, 'folder')).toBe('All 14,937 emails in this folder are selected.');
+    expect(bulkSelectedText(14937, 0, 'folder')).toBe(
+      'All 14,937 emails in this folder are selected.'
+    );
     expect(bulkSelectedText(14937, 3, 'folder')).toBe(
       '14,934 of 14,937 emails in this folder are selected.'
     );

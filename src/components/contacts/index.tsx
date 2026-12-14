@@ -278,8 +278,9 @@ function ContactPage() {
       onError: (error) => {
         // error is a plain Error here, so .response is never actually present —
         // pre-existing defensive fallback for a shape this API doesn't produce.
-        const response = (error as unknown as { response?: { data?: { message?: string; error?: string } } })
-          .response;
+        const response = (
+          error as unknown as { response?: { data?: { message?: string; error?: string } } }
+        ).response;
         const errorMessage =
           response?.data?.message ||
           response?.data?.error ||
@@ -313,8 +314,9 @@ function ContactPage() {
       onError: (error) => {
         console.error('CSV import failed:', error);
         toast.dismiss(loadingId);
-        const response = (error as unknown as { response?: { data?: { message?: string; error?: string } } })
-          .response;
+        const response = (
+          error as unknown as { response?: { data?: { message?: string; error?: string } } }
+        ).response;
         const errorMessage =
           response?.data?.message ||
           response?.data?.error ||

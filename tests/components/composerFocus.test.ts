@@ -53,10 +53,10 @@ const show = async (props: { value: string; focusStartKey?: string }) => {
 
 const editorElement = () => container.querySelector('.editor-content') as HTMLElement;
 
-/** The block the cursor is in */
+/** The block the cursor is in. */
 const cursorBlock = () => {
   const node = window.getSelection()?.anchorNode;
-  return node instanceof Element ? node.closest('p') ?? node : node?.parentElement;
+  return node instanceof Element ? (node.closest('p') ?? node) : node?.parentElement;
 };
 
 beforeEach(() => {

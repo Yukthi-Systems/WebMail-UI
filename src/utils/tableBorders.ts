@@ -47,9 +47,9 @@ const addStyle = (element: Element, declarations: string[]) => {
  * (Excel, a web page) has no border of its own, so the email arrived without
  * one. Before sending, such tables get the same border the composer showed.
  *
- * Left as they are: quoted emails and the signature (a layout table must not gain borders),
- * tables with images or tables inside (signatures, layouts), and tables whose
- * cells draw a border themselves (or `border="1"`).
+ * Left as they are: quoted emails and the signature (a layout table must not
+ * gain borders), tables with images or tables inside (signatures, layouts), and
+ * tables whose cells draw a border themselves (or `border="1"`).
  */
 export const addMissingTableBorders = (html: string): string => {
   if (!/<table[\s>]/i.test(html)) return html;

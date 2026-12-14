@@ -90,7 +90,11 @@ describe('quote in the editor', () => {
     editor.state.doc.descendants((node, pos) => {
       if (node.isText && node.text?.startsWith('On Monday')) from = pos;
     });
-    editor.chain().setTextSelection({ from, to: from + 2 }).toggleBold().run();
+    editor
+      .chain()
+      .setTextSelection({ from, to: from + 2 })
+      .toggleBold()
+      .run();
     expect(extractQuote(editor.getHTML())).toContain('<strong>On</strong>');
   });
 

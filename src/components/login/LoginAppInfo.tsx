@@ -18,7 +18,10 @@
 import { API_CONFIG } from '../../constants/config';
 import { confirmAndResetApp } from '../../utils/appUpdate';
 
-/** "v1.5.9 · mww0y4eu": the app version and the short build id (also in the sidebar) */
+/**
+ * "v1.5.9 · mww0y4eu": the app version and the short build id (also in the
+ * sidebar)
+ */
 export const appVersionLabel = () =>
   `v${API_CONFIG.version}${
     API_CONFIG.bundleBuildId ? ` · ${API_CONFIG.bundleBuildId.split('-')[0]}` : ''

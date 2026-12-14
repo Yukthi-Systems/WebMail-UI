@@ -34,8 +34,8 @@ const FILTER_FLAG: Record<EmailFilterBy, string | null> = {
 
 /**
  * Applies a flag change of the emails `emailIds` of `folder` to every cached
- * list, search result and open conversation, without refetching. Only emails
- * of that folder are touched: UIDs repeat across folders.
+ * list, search result and open conversation, without refetching. Only emails of
+ * that folder are touched: UIDs repeat across folders.
  */
 export function patchCachedFlags(
   queryClient: QueryClient,
@@ -83,8 +83,8 @@ export function patchCachedFlags(
  * Cache-patching utility that updates cached email lists in place, avoiding a
  * network round-trip to re-fetch them.
  *
- * Ids are UIDs, which are only unique inside a folder: only emails of
- * `folder` are patched (UID 42 in Sent is another email than UID 42 here).
+ * Ids are UIDs, which are only unique inside a folder: only emails of `folder`
+ * are patched (UID 42 in Sent is another email than UID 42 here).
  */
 export function useEmailCacheUpdater(folder: string) {
   const queryClient = useQueryClient();

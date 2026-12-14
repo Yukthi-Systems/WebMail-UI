@@ -58,14 +58,15 @@ const FIXED_SIZE: Record<number, number> = {
 
 export interface TnefFile {
   filename: string;
-  /** From the attachment's MIME tag, if Outlook stored one */
+  /** From the attachment's MIME tag, if Outlook stored one. */
   mimeType?: string;
   data: Uint8Array;
 }
 
-/** winmail.dat / application/ms-tnef */
+/** Winmail.dat / application/ms-tnef. */
 export const isTnefAttachment = (filename: string, mimeType: string) =>
-  /^application\/(vnd\.)?ms-tnef$/i.test(mimeType) || filename.trim().toLowerCase() === 'winmail.dat';
+  /^application\/(vnd\.)?ms-tnef$/i.test(mimeType) ||
+  filename.trim().toLowerCase() === 'winmail.dat';
 
 class Reader {
   private bytes: Uint8Array;

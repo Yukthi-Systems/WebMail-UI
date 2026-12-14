@@ -90,10 +90,7 @@ export const BulkCreateView = ({
       }
 
       // Phone validation
-      if (
-        contact.phone &&
-        !/^[+]?[1-9][\d]{0,15}$/.test(contact.phone.replace(/[\s\-()]/g, ''))
-      ) {
+      if (contact.phone && !/^[+]?[1-9][\d]{0,15}$/.test(contact.phone.replace(/[\s\-()]/g, ''))) {
         contactErrors.phone = 'Invalid phone format';
       }
 

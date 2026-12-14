@@ -42,15 +42,15 @@ interface UseBulkSelectionOptions {
   filterBy: string;
   search: SearchRequest | null;
   conversations: boolean;
-  /** Clears the selected rows; called before the lists reload */
+  /** Clears the selected rows; called before the lists reload. */
   onFinished: () => void;
 }
 
 /**
- * Select all in a folder, filter or search, not only the loaded page.
- * Remembers the newest email at that moment (mail arriving later is not
- * touched), the folder's UIDVALIDITY, the total at that moment and the rows
- * unticked since, on any page.
+ * Select all in a folder, filter or search, not only the loaded page. Remembers
+ * the newest email at that moment (mail arriving later is not touched), the
+ * folder's UIDVALIDITY, the total at that moment and the rows unticked since,
+ * on any page.
  */
 export function useBulkSelection({
   folder,
@@ -105,7 +105,12 @@ export function useBulkSelection({
   };
 
   // A selection only means something for the list it was made on
-  const listKey = JSON.stringify([folder, filterBy, conversations, search && { ...search, page: 0 }]);
+  const listKey = JSON.stringify([
+    folder,
+    filterBy,
+    conversations,
+    search && { ...search, page: 0 },
+  ]);
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) {
@@ -169,7 +174,7 @@ export function useBulkSelection({
     clear,
     pending,
     progress,
-    /** Asks for confirmation; `run` then does the work */
+    /** Asks for confirmation; `run` then does the work. */
     request: (action: BulkAction, destFolder?: string, destName?: string) =>
       setPending({ action, destFolder, destName }),
     cancel: () => setPending(null),

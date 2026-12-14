@@ -39,7 +39,11 @@ import {
 import { useToast } from '../../../hooks/useToast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFoldersFullPath } from '../../../hooks/useFolders';
-import { sidebarCollapsedAtom, sidebarHoveredAtom, sidebarPinnedAtom } from '../../../state/sidebar';
+import {
+  sidebarCollapsedAtom,
+  sidebarHoveredAtom,
+  sidebarPinnedAtom,
+} from '../../../state/sidebar';
 import { buildFolderTree, type FolderNode } from '../../../utils/folderTree';
 import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 'react';
 import { folderDetailsAtom, folderQuotaAtom } from '../../../state/folders';

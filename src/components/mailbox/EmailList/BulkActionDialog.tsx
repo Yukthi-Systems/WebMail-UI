@@ -39,18 +39,18 @@ interface BulkActionDialogProps {
   open: boolean;
   action: BulkAction;
   title: string;
-  /** Heading while the action runs */
+  /** Heading while the action runs. */
   progressTitle: string;
   detail?: string;
   confirmLabel: string;
   danger?: boolean;
-  /** Set while the action runs: the dialog can't be closed until it finishes */
+  /** Set while the action runs: the dialog can't be closed until it finishes. */
   progress: { done: number; total: number } | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-/** Confirms an action on all selected emails, then shows its progress */
+/** Confirms an action on all selected emails, then shows its progress. */
 const BulkActionDialog = ({
   open,
   action,

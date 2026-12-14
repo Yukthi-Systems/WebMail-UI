@@ -150,7 +150,7 @@ describe('patchCachedFlags', () => {
 
     patchCachedFlags(queryClient, 'INBOX', [2, 67], '\\Seen');
 
-    const data = queryClient.getQueryData<{ emails: typeof row[] }>([
+    const data = queryClient.getQueryData<{ emails: (typeof row)[] }>([
       'folder',
       'INBOX',
       'threads',

@@ -54,7 +54,10 @@ describe('useScrollToOpenEmail', () => {
   let scroller: HTMLElement;
   let resize: () => void;
 
-  /** The target sits TARGET_OFFSET below the top of the content; scrolling moves it up */
+  /**
+   * The target sits TARGET_OFFSET below the top of the content; scrolling moves
+   * it up.
+   */
   const Probe = ({ openKey, ready = true }: { openKey: string; ready?: boolean }) => {
     const targetRef = useRef<HTMLDivElement>(null);
     useScrollToOpenEmail(targetRef, openKey, ready);

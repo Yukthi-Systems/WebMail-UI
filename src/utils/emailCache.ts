@@ -21,8 +21,8 @@ import { unquoteFolder } from './threads';
 /**
  * Cache keys of single emails: folder + UID. A UID never changes while the
  * email stays in its folder, so these entries can be cached safely. If the
- * folder's UIDVALIDITY changes, every UID of it is void: noteUidValidity()
- * then drops the folder's entries.
+ * folder's UIDVALIDITY changes, every UID of it is void: noteUidValidity() then
+ * drops the folder's entries.
  */
 export const emailViewCacheKey = (folder: string, uid: string | number) =>
   ['email', 'view', unquoteFolder(folder), String(uid)] as const;
@@ -37,7 +37,10 @@ export const emailAttachmentCacheKey = (folder: string, uid: string | number, pa
 export const threadDetailCacheKey = (folder: string, uid: string | number) =>
   ['thread', 'detail', unquoteFolder(folder), String(uid)] as const;
 
-/** Drops cached bodies / sources / attachments of emails of `folder` (all of them, or only `uids`) */
+/**
+ * Drops cached bodies / sources / attachments of emails of `folder` (all of
+ * them, or only `uids`)
+ */
 export function removeEmailCaches(
   queryClient: QueryClient,
   folder: string,
@@ -82,5 +85,5 @@ export function noteUidValidity(
   return true;
 }
 
-/** For tests */
+/** For tests. */
 export const resetKnownUidValidity = () => knownUidValidity.clear();
