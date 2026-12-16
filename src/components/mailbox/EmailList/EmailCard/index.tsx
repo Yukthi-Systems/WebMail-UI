@@ -135,7 +135,9 @@ const EmailCard = ({
   // The resolved Sent folder (e.g. "INBOX/Sent"), not just a folder named "Sent"
   const specialFolders = useSpecialFolderPaths();
   const isSentFolder = specialFolders.isFolder(folder, 'sent');
-  const senderEmailString = isSentFolder ? email.To : email.From;
+  const isDraftsFolder = specialFolders.isFolder(folder, 'drafts');
+  const showsRecipients = isSentFolder || isDraftsFolder;
+  const senderEmailString = showsRecipients && email.To?.trim() ? email.To : email.From;
   const { name: senderName, email: senderEmail } = parseEmail(senderEmailString);
 
   // Parse recipients for display
@@ -336,8 +338,13 @@ const EmailCard = ({
   const getRecipientDisplay = () => {
     const allRecipients = [...toRecipients, ...ccRecipients];
 
-    if (isSentFolder) {
-      if (allRecipients.length === 0) return null;
+    if (showsRecipients) {
+      // A draft not addressed yet
+      if (allRecipients.length === 0) {
+        return isDraftsFolder
+          ? { text: '(No recipients)', hasCc: false, fullText: '(No recipients)' }
+          : null;
+      }
       const recipientsWithoutMe = allRecipients.filter((r) => !r.isMe);
       if (recipientsWithoutMe.length === 0) return { text: 'me', hasCc: false, fullText: 'To: me' };
       if (recipientsWithoutMe.length === 1) {
@@ -745,7 +752,7 @@ const EmailCard = ({
                     <p
                       className={`text-[14px] truncate ${emailSeen ? 'text-[var(--gray-11)] font-medium' : 'text-[var(--gray-12)] font-bold'}`}
                     >
-                      {isSentFolder && recipientDisplay
+                      {showsRecipients && recipientDisplay
                         ? `To: ${recipientDisplay.text}`
                         : senderLabel(senderName)}
                     </p>
@@ -895,7 +902,7 @@ const EmailCard = ({
                     isLoading={isWaitingForTooltip}
                   />
                   <div className="flex flex-col min-w-0 flex-1">
-                    {isSentFolder ? (
+                    {showsRecipients ? (
                       <>
                         {recipientDisplay && (
                           <p
