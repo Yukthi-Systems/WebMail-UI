@@ -34,6 +34,7 @@ import { useMarkSeenOnOpen } from '../../../../hooks/useMarkSeenOnOpen';
 import { useMarkConversationRead } from '../../../../hooks/useMarkConversationRead';
 import { isConversationView } from '../../../../utils/emailListUtils';
 import { userSettingsAtom } from '../../../../state/settings';
+import { searchStateAtom } from '../../../../state/search';
 import { useParams } from '@tanstack/react-router';
 import { ThreadView } from './ThreadView';
 import { SingleEmailView } from './SingleEmailView';
@@ -117,10 +118,10 @@ const EmailViewer = ({
   // Resolved Sent/Drafts/Trash/Spam (e.g. "INBOX/Trash" on servers nesting folders under INBOX)
   const specialFolders = useSpecialFolderPaths();
 
-  const conversationView = isConversationView(
-    userSettings,
-    specialFolders.settingsKey(folderPath || folder)
-  );
+  
+  const isSearching = useAtomValue(searchStateAtom).isActive;
+  const conversationView =
+    !isSearching && isConversationView(userSettings, specialFolders.settingsKey(folderPath || folder));
   // A list row known to be a single email needs no lookup
   const isKnownSingle = email?.thread ? email.thread.messageCount <= 1 : false;
   const shouldFetchThread = conversationView && !isKnownSingle;

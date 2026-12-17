@@ -197,6 +197,7 @@ const EmailList = ({
   const conversationView =
     isConversationView(userSettings, specialFolders.settingsKey(folder)) &&
     emailSort.sortBy === 'date';
+  const listsConversations = conversationView && !searchState.isActive;
 
   const plainList = useEmails(
     folder || 'INBOX',
@@ -337,7 +338,7 @@ const EmailList = ({
     searchRequest!,
     searchState.isActive && searchRequest !== null && !viewingEmail,
     // No filterBy: search doesn't offer the filter (the menu hides it while searching)
-    { conversations: conversationView, sentFolder: specialFolders.sent }
+    { conversations: false }
   );
   const [viewMode, setViewMode] = useState<'left' | 'down'>(() => {
     return layout === 'vertical-split' ? 'down' : 'left';
@@ -378,11 +379,7 @@ const EmailList = ({
       ? searchData.data.total_count
       : regularData?.total_count || 0;
 
-  const total_emails = !conversationView
-    ? undefined
-    : searchState.isActive && searchData?.data
-      ? searchData.data.total_messages
-      : conversationList.data?.total_messages;
+  const total_emails = listsConversations ? conversationList.data?.total_messages : undefined;
 
   const total_pages =
     searchState.isActive && searchData?.data
@@ -526,7 +523,7 @@ const EmailList = ({
     folder: listFolder,
     filterBy: searchState.isActive ? 'all' : emailFilter,
     search: searchState.isActive ? searchRequest : null,
-    conversations: conversationView,
+    conversations: listsConversations,
     onFinished: () => handleDeselectAll(),
   });
   const bulkMaxUid = bulkSelection.selection?.maxUid;
@@ -1720,7 +1717,7 @@ const EmailList = ({
       );
     }
     if (checkedCount !== emailArray.length) return null;
-    const offer = bulkOfferText(emailArray.length, bulkTotal, conversationView, bulkScope);
+    const offer = bulkOfferText(emailArray.length, bulkTotal, listsConversations, bulkScope);
     return (
       <BulkSelectBanner
         message={offer.message}
@@ -2103,7 +2100,7 @@ const EmailList = ({
           {...bulkConfirmText(
             bulkSelection.pending.action,
             bulkCount?.selected ?? 0,
-            conversationView,
+            listsConversations,
             bulkSelection.pending.destName
           )}
           progress={bulkSelection.progress}
