@@ -23,6 +23,7 @@ import {
   createContact,
   deleteContact,
   editContact,
+  getOrganizationContacts,
   type Contact,
 } from '../api/contacts';
 import type { CreateContactData } from '../utils/contact';
@@ -34,6 +35,17 @@ export function useContacts(page: number = 1, perPage: number = 50) {
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 15,
+    ...QUERY_RETRY,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useOrganizationContacts(query: string, page: number) {
+  return useQuery({
+    queryKey: ['organization_contacts', query, page],
+    queryFn: () => getOrganizationContacts(query, page),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
     ...QUERY_RETRY,
     refetchOnWindowFocus: false,
   });

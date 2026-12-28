@@ -19,6 +19,8 @@ import { authHeaders } from './session';
 import type { CreateContactData } from '../utils/contact';
 import { API_URL } from './config';
 import { fetchWithAuth } from './fetchWrapper';
+import { loginMethodAtom } from '../state/auth';
+import { webmailStore } from '../store';
 
 interface Contact {
   contact_id: number | string;
@@ -151,4 +153,40 @@ export const createBulkContact = async (contactData: CreateContactData[]) => {
     throw error; // Re-throw to ensure React Query catches it
   }
 };
+
+export interface OrganizationContactsResponse {
+  contacts: { name: string; email: string }[];
+  page: number;
+  has_next: boolean;
+}
+
+/** People of the user's organization, by name or email (empty query: everyone). */
+export const getOrganizationContacts = async (
+  query: string,
+  page: number = 1,
+  perPage: number = 25
+): Promise<OrganizationContactsResponse> => {
+  const params = new URLSearchParams({ query, page: String(page), page_size: String(perPage) });
+  const res = await fetchWithAuth(`${API_URL}/contacts/organization?${params}`, {
+    headers: authHeaders(),
+  });
+  return await res.json();
+};
+
+const MIN_ORGANIZATION_CHARS = 2;
+
+
+export const getOrganizationSuggestions = async (term: string) => {
+  if (webmailStore.get(loginMethodAtom) !== 'sso' || term.length < MIN_ORGANIZATION_CHARS) {
+    return [];
+  }
+  try {
+    const { contacts } = await getOrganizationContacts(term);
+    return contacts.map((c) => ({ ...c, contact_id: `org-${c.email}`, isOrganization: true }));
+  } catch (error) {
+    console.error('Failed to fetch organization contacts:', error);
+    return [];
+  }
+};
+
 export { type Contact };
