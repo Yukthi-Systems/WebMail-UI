@@ -32,6 +32,7 @@ import { convertToBytes, getActiveFilterBadges, hasActiveFilters, mapComparator 
 import { useDebounce } from 'use-debounce';
 import { sessionTokenAtom } from '../../../../state/auth';
 import { API_URL } from '../../../../api/config';
+import { getOrganizationSuggestions } from '../../../../api/contacts';
 
 const MAX_VISIBLE_BADGES = 2;
 // From/To suggestions start at this many letters (fewer gives too many matches)
@@ -109,6 +110,7 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ className = '' }) => {
       if (term.length >= MIN_SUGGESTION_CHARS) {
         setSuggestionsFor(null);
         try {
+          const organization = getOrganizationSuggestions(term);
           const response1 = await fetch(
             `${API_URL}/contacts/search?partial_email=${encodeURIComponent(term)}`,
             {
@@ -126,7 +128,7 @@ const SearchDropdown: React.FC<SearchDropdownProps> = ({ className = '' }) => {
           const seenEmails = new Set<string>();
           const mergedContacts: ContactSuggestion[] = [];
 
-          contacts1.forEach((c: ContactSuggestion) => {
+          [...contacts1, ...(await organization)].forEach((c: ContactSuggestion) => {
             if (c.email) {
               const emailLower = c.email.toLowerCase();
               if (!seenEmails.has(emailLower)) {

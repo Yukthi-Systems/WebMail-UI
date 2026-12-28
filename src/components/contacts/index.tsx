@@ -17,6 +17,8 @@
 
 // ContactPage.tsx - Fixed Layout Version
 import { useState, useRef } from 'react';
+import { useAtomValue } from 'jotai';
+import { Tabs } from '@radix-ui/themes';
 import { FaPlus, FaTrash, FaChevronDown, FaFileCsv, FaFileExport } from 'react-icons/fa6';
 import { FaEdit, FaExclamationTriangle } from 'react-icons/fa';
 import { FiRefreshCcw } from 'react-icons/fi';
@@ -47,9 +49,13 @@ import {
 } from '../../utils/conactExport';
 import { useIsMobile } from '../../hooks/use-mobile';
 import { ContactCard } from './ContactCard';
+import { OrganizationContacts } from './OrganizationContacts';
+import { loginMethodAtom } from '../../state/auth';
 
 function ContactPage() {
   const isMobile = useIsMobile();
+  const isSsoUser = useAtomValue(loginMethodAtom) === 'sso';
+  const [showOrganization, setShowOrganization] = useState(false);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
   const [selectedContacts, setSelectedContacts] = useState<number[]>([]);
@@ -398,7 +404,10 @@ function ContactPage() {
             )}
           </div>
 
-          <div className={`flex items-center flex-shrink-0 ${isMobile ? 'gap-2' : 'gap-3'}`}>
+          {/* Creating, importing and deleting are for the user's own contacts only */}
+          <div
+            className={`${showOrganization ? 'hidden' : 'flex'} items-center flex-shrink-0 ${isMobile ? 'gap-2' : 'gap-3'}`}
+          >
             <button
               onClick={() => setShowCreateModal(true)}
               aria-label="Create contact"
@@ -440,12 +449,25 @@ function ContactPage() {
             )}
           </div>
         </div>
+        {isSsoUser && (
+          <Tabs.Root
+            value={showOrganization ? 'organization' : 'mine'}
+            onValueChange={(tab) => setShowOrganization(tab === 'organization')}
+          >
+            <Tabs.List>
+              <Tabs.Trigger value="mine">My Contacts</Tabs.Trigger>
+              <Tabs.Trigger value="organization">Organization</Tabs.Trigger>
+            </Tabs.List>
+          </Tabs.Root>
+        )}
       </div>
 
       <div
         className={`flex-1 min-h-0 max-w-[1800px] mx-auto w-full ${isMobile ? 'pb-20' : 'px-6 pb-6'}`}
       >
-        {isError ? (
+        {showOrganization ? (
+          <OrganizationContacts />
+        ) : isError ? (
           <div className="bg-[var(--gray-1)] rounded-lg border border-[var(--red-5)] p-12 text-center">
             <FaExclamationTriangle className="w-12 h-12 text-[var(--red-9)] mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-[var(--gray-12)] mb-2">

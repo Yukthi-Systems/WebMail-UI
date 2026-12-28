@@ -24,6 +24,7 @@ import { addressParser } from 'postal-mime';
 import { useDebounce } from 'use-debounce';
 import { parsePastedRecipients } from '../../utils/pastedRecipients';
 import { API_URL } from '../../api/config';
+import { getOrganizationSuggestions } from '../../api/contacts';
 import BIMIAvatar from '../common/BimiAvatar';
 
 type RecipientFieldProps = {
@@ -45,6 +46,7 @@ interface ContactSuggestion {
   contact_id: string | number;
   name: string;
   email: string;
+  isOrganization?: boolean;
 }
 
 const parseEmailInput = (input: string): EmailAddress | null => {
@@ -345,6 +347,11 @@ const SuggestionRow = ({
           </Text>
         </Box>
       </Flex>
+      {suggestion.isOrganization && (
+        <Text size="1" color="gray" style={{ flexShrink: 0 }}>
+          Organization
+        </Text>
+      )}
       {isSelected && <FaCheck size={11} color="var(--accent-9)" style={{ flexShrink: 0 }} />}
     </Flex>
   );
@@ -392,6 +399,7 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
       const fetchSuggestions = async () => {
         if (debouncedInput.trim().length > 0) {
           try {
+            const organization = getOrganizationSuggestions(debouncedInput.trim());
             const response1 = await fetch(
               `${API_URL}/contacts/search?partial_email=${encodeURIComponent(debouncedInput.trim())}`,
               {
@@ -409,7 +417,7 @@ const RecipientField = forwardRef<RecipientFieldHandle, RecipientFieldProps>(
             const seenEmails = new Set<string>();
             const mergedContacts: ContactSuggestion[] = [];
 
-            contacts1.forEach((c) => {
+            [...contacts1, ...(await organization)].forEach((c) => {
               if (c.email) {
                 const emailLower = c.email.toLowerCase();
                 if (!seenEmails.has(emailLower)) {
