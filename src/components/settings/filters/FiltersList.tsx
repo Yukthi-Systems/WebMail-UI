@@ -16,7 +16,15 @@
  */
 
 import React from 'react';
-import { BsPlus, BsPencil, BsTrash, BsSlashCircle, BsExclamationTriangle } from 'react-icons/bs';
+import {
+  BsPlus,
+  BsPencil,
+  BsTrash,
+  BsSlashCircle,
+  BsExclamationTriangle,
+  BsCalendar3,
+  BsChevronRight,
+} from 'react-icons/bs';
 import * as Switch from '@radix-ui/react-switch';
 
 interface FiltersListProps {
@@ -35,7 +43,52 @@ interface FiltersListProps {
   isGlobalProcessing?: boolean;
   isActiveSet?: boolean;
   onActivateSet?: () => void;
+  onOpenVacation: () => void;
 }
+
+// The auto-reply is edited in the Vacation tab, which always works on the active set
+const VacationRow = ({
+  enabled,
+  isActiveSet,
+  onOpen,
+}: {
+  enabled: boolean;
+  isActiveSet: boolean;
+  onOpen: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onOpen}
+    disabled={!isActiveSet}
+    className="w-full flex items-center gap-3 p-3 text-left bg-[var(--gray-1)] border border-[var(--gray-5)] rounded-lg transition-colors enabled:cursor-pointer enabled:hover:border-[var(--accent-7)] enabled:hover:bg-[var(--accent-2)]"
+  >
+    <span className="p-2 bg-[var(--accent-3)] rounded-md flex-shrink-0">
+      <BsCalendar3 className="w-4 h-4 text-[var(--accent-9)]" />
+    </span>
+    <span className="flex-1 min-w-0">
+      <span className="flex items-center gap-2 text-base font-medium text-[var(--gray-12)]">
+        Vacation Auto-Reply
+        {isActiveSet && (
+          <span
+            className={`px-2 py-0.5 text-xs font-medium border rounded ${
+              enabled
+                ? 'text-[var(--green-11)] bg-[var(--green-3)] border-[var(--green-6)]'
+                : 'text-[var(--gray-11)] bg-[var(--gray-3)] border-[var(--gray-6)]'
+            }`}
+          >
+            {enabled ? 'On' : 'Off'}
+          </span>
+        )}
+      </span>
+      <span className="block mt-0.5 text-xs text-[var(--gray-11)]">
+        {isActiveSet
+          ? 'Managed in the Vacation tab'
+          : 'Activate this set to manage it in the Vacation tab'}
+      </span>
+    </span>
+    {isActiveSet && <BsChevronRight className="w-4 h-4 text-[var(--gray-10)] flex-shrink-0" />}
+  </button>
+);
 
 export const FiltersList: React.FC<FiltersListProps> = ({
   filters,
@@ -49,6 +102,7 @@ export const FiltersList: React.FC<FiltersListProps> = ({
   isGlobalProcessing = false,
   isActiveSet = true,
   onActivateSet,
+  onOpenVacation,
 }) => {
   if (!hasScript) {
     return (
@@ -73,6 +127,7 @@ export const FiltersList: React.FC<FiltersListProps> = ({
 
   const isVacationFilter = (name: string) => name.includes('[vacation]');
 
+  const vacation = filters.find((f) => isVacationFilter(f.name));
   const visibleFilters = filters.filter((f) => !isVacationFilter(f.name));
   const hasEnabledFilters = visibleFilters.some((f) => f.enabled);
 
@@ -137,15 +192,21 @@ export const FiltersList: React.FC<FiltersListProps> = ({
         </div>
       </div>
 
+      {vacation && (
+        <VacationRow enabled={vacation.enabled} isActiveSet={isActiveSet} onOpen={onOpenVacation} />
+      )}
+
       {visibleFilters.length === 0 ? (
         <div className="text-center py-12 px-4 bg-[var(--gray-3)] rounded-lg">
-          <p className="text-[var(--gray-11)] mb-3">No filters found</p>
+          <p className="text-[var(--gray-11)] mb-3">
+            {vacation ? 'No other filters in this set' : 'No filters found'}
+          </p>
           <button
             onClick={onCreateFilter}
             className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-[var(--accent-9)] hover:bg-[var(--accent-10)] text-white rounded-md transition-colors"
           >
             <BsPlus className="w-4 h-4" />
-            Create First Filter
+            {vacation ? 'Create Filter' : 'Create First Filter'}
           </button>
         </div>
       ) : (

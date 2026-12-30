@@ -62,6 +62,8 @@ const STANDARD_OPERATORS = [
   // { value: 'count_equal', label: 'count is equal to' },
   // { value: 'count_not_equal', label: 'count is not equal to' },
 ];
+// For the body and the dates: "exists" is only for headers
+const VALUE_OPERATORS = STANDARD_OPERATORS.filter(({ value }) => !value.endsWith('exists'));
 const STANDARD_DEPENDENCY = {
   contains: [{ type: 'text', placeholder: 'Enter text...' }],
   not_contains: [{ type: 'text', placeholder: 'Enter text...' }],
@@ -186,7 +188,7 @@ export const RULE_FIELDS: RuleFieldConfig[] = [
         fields: [
           {
             type: 'select',
-            options: STANDARD_OPERATORS,
+            options: VALUE_OPERATORS,
             dependentFields: STANDARD_DEPENDENCY,
           },
         ],
@@ -291,91 +293,91 @@ export const RULE_FIELDS: RuleFieldConfig[] = [
               date_yyyy_mm_dd: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_iso8601: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_rfc2822: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_julian: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               time_hh_mm_ss: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               year: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               month: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               day: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               hour: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               minute: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               second: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               weekday: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               timezone: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
@@ -423,91 +425,91 @@ export const RULE_FIELDS: RuleFieldConfig[] = [
               date_yyyy_mm_dd: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_iso8601: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_rfc2822: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               date_julian: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               time_hh_mm_ss: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               year: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               month: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               day: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               hour: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               minute: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               second: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               weekday: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],
               timezone: [
                 {
                   type: 'select',
-                  options: STANDARD_OPERATORS,
+                  options: VALUE_OPERATORS,
                   dependentFields: STANDARD_DEPENDENCY,
                 },
               ],

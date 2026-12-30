@@ -54,12 +54,70 @@ export interface UIFilter {
   actions: UIAction[];
 }
 
-const normalizeUnit = (u: string) => {
-  const unit = u.toUpperCase();
-  if (unit === 'KB') return 'K';
-  if (unit === 'MB') return 'M';
-  if (unit === 'GB') return 'G';
-  return unit; // fallback
+// The operators of the form and their Sieve names (":not…" is a negated test)
+const SIEVE_OPERATORS: Record<string, string> = {
+  contains: ':contains',
+  not_contains: ':notcontains',
+  is_equal: ':is',
+  not_equal: ':notis',
+  matches_expression: ':matches',
+  not_matches_expression: ':notmatches',
+  matches_regex: ':regex',
+  not_matches_regex: ':notregex',
+};
+
+// The date parts of the form and their Sieve names (the others are the same in both)
+const SIEVE_DATE_PARTS: Record<string, string> = {
+  date_yyyy_mm_dd: 'date',
+  date_iso8601: 'iso8601',
+  date_rfc2822: 'std11',
+  date_julian: 'julian',
+  time_hh_mm_ss: 'time',
+  timezone: 'zone',
+};
+
+const findKey = (map: Record<string, string>, value: string) =>
+  Object.keys(map).find((key) => map[key] === value);
+
+const toUiOperator = (sieveOperator: string) =>
+  findKey(SIEVE_OPERATORS, sieveOperator) ?? sieveOperator.replace(':', '');
+
+const STANDARD_HEADERS = ['subject', 'from', 'to', 'cc', 'bcc'];
+
+// A header check: one of the standard fields, or "..." with the header name
+const toHeaderRule = (id: string, header: string, operator: string, value?: string): UIRule =>
+  STANDARD_HEADERS.includes(header.toLowerCase())
+    ? { id, field: header.toLowerCase(), values: { field0: operator, 'field0.0': value } }
+    : { id, field: '.', values: { field0: header, field1: operator, 'field1.0': value } };
+
+// The user's own time zone, e.g. "+0530"
+const getTimeZone = () => {
+  const offset = -new Date().getTimezoneOffset();
+  const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
+  return `${offset < 0 ? '-' : '+'}${pad(Math.abs(offset) / 60)}${pad(Math.abs(offset) % 60)}`;
+};
+
+const toDateCondition = (rule: UIRule): string[] => {
+  const {
+    field0: part = '',
+    'field0.0': operator = 'contains',
+    'field0.0.0': value = '',
+  } = rule.values;
+  // Sieve has two digits here: month "1" would never be equal to "01"
+  const needsTwoDigits =
+    ['month', 'day', 'hour', 'minute'].includes(part) &&
+    ['is_equal', 'not_equal'].includes(operator);
+  // The time zone of the message itself, everything else is in the user's
+  const zone =
+    rule.field === 'date' && part === 'timezone' ? [':originalzone', ''] : [':zone', getTimeZone()];
+
+  return [
+    rule.field === 'date' ? 'date' : 'currentdate',
+    ...zone,
+    SIEVE_OPERATORS[operator] || ':contains',
+    SIEVE_DATE_PARTS[part] ?? part,
+    needsTwoDigits ? value.padStart(2, '0') : value,
+  ];
 };
 
 export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
@@ -74,34 +132,7 @@ export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
       // Extract value - prioritize field0.0 (current UI state) over value (stale)
       const value = values['field0.0'] || values.field1 || values.size || values.value || '';
 
-      // Operator mapping
-      const operatorMap: { [key: string]: string } = {
-        contains: ':contains',
-        not_contains: ':notcontains',
-
-        is_equal: ':is',
-        not_equal: ':notis',
-
-        matches_expression: ':matches',
-        not_matches_expression: ':notmatches',
-
-        matches_regex: ':regex',
-        not_matches_regex: ':notregex',
-
-        // COUNT OPERATORS
-        count_greater: ':count gt',
-        count_greater_equal: ':count ge',
-        count_less: ':count lt',
-        count_less_equal: ':count le',
-        count_equal: ':count eq',
-        count_not_equal: ':count ne',
-
-        // EXISTENCE
-        exists: ':exists',
-        not_exists: ':notexists',
-      };
-
-      const sieveOp = operatorMap[operator] || ':contains';
+      const sieveOp = SIEVE_OPERATORS[operator] || ':contains';
 
       // COUNT OPERATORS
       if (operator.startsWith('count_')) {
@@ -133,14 +164,14 @@ export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
       if (rule.field === 'size') {
         const comparison = values.comparison || values.field0 || 'over';
         const sizeNum = values.size || values['field0.0'] || values.field1 || '0';
-        const rawUnit = values.unit || values['field0.1'] || values.field2 || 'KB';
-        const unit = normalizeUnit(rawUnit);
-        return ['size', `:${comparison}`, `${sizeNum}${unit}`];
+        const unit = values.unit || values['field0.1'] || values.field2 || 'KB';
+        // Sieve units are K, M and G, and none for bytes
+        return ['size', `:${comparison}`, `${sizeNum}${unit.toUpperCase().replace('B', '')}`];
       }
 
-      // Special: body with :raw
+      // Special: body, as the decoded text (":raw" misses the encoded messages)
       if (rule.field === 'body') {
-        return ['body', ':raw', sieveOp, value];
+        return ['body', ':text', sieveOp, value];
       }
 
       if (rule.field === 'string') {
@@ -154,48 +185,25 @@ export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
       }
 
       if (rule.field === 'message') {
-        const mode = values.field0; // "is_duplicate"
-        if (mode === 'is_duplicate') {
-          return ['message', ':is', 'duplicate'];
-        }
+        return ['message', values.field0 === 'is_not_duplicate' ? ':notis' : ':is', 'duplicate'];
       }
 
       if (rule.field === '.' || rule.field === 'header') {
-        const headerName = values.field0 || '';
-        const operator = values.field1 || 'contains';
-        const value = values['field1.0'] || '';
+        const headerName = (values.field0 || '').trim();
+        const headerOperator = values.field1 || 'contains';
 
-        const sieveOp = operator.startsWith(':') ? operator : `:${operator}`;
+        if (headerOperator === 'exists') return ['exists', headerName];
+        if (headerOperator === 'not_exists') return ['notexists', headerName];
 
-        return [headerName, sieveOp, value];
+        return [
+          headerName,
+          SIEVE_OPERATORS[headerOperator] || ':contains',
+          values['field1.0'] || '',
+        ];
       }
 
-      // Special: date/currentdate
-      // if (rule.field === 'date' || rule.field === 'current_date') {
-      //   const dateFormat = values.date_format || values.field0 || 'date';
-      //   const dateOp = values.date_operator || values['field0.0'] || ':is';
-      //   const dateValue = values.date_value || values['field0.0.0'] || '';
-      //   return ['currentdate', ':zone', '+0000', dateOp, dateFormat, dateValue];
-      // }
-
-      if (rule.field === 'date') {
-        const datePart = values.field0; // 'year', 'month', 'day', etc.
-        const op = values['field0.0'] || 'contains';
-        const value = values['field0.0.0'] || '';
-
-        const sieveOp = op.startsWith(':') ? op : `:${op}`;
-        const combinedValue = `${datePart} ${value}`; // "year 2023" as single string
-
-        return ['date', sieveOp, combinedValue]; // Only 3 elements now
-      }
-
-      if (rule.field === 'current_date') {
-        const datePart = values.field0;
-        const op = values['field0.0'] || values.operator || 'contains';
-        const sieveOp = op.startsWith(':') ? op : `:${op}`;
-        const value = values['field0.0.0'] || values.value || '';
-
-        return ['currentdate', ':zone', '+0000', sieveOp, datePart, value];
+      if (rule.field === 'date' || rule.field === 'current_date') {
+        return toDateCondition(rule);
       }
 
       // Standard: ["Subject", ":contains", "value"]
@@ -308,11 +316,11 @@ export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
         case 'add_flags':
         case 'remove_flags': {
           const flags: unknown[] = [];
-          if (vals.read) flags.push('\\\\\\\\Seen');
-          if (vals.answered) flags.push('\\\\\\\\Answered');
-          if (vals.flagged) flags.push('\\\\\\\\Flagged');
-          if (vals.deleted) flags.push('\\\\\\\\Deleted');
-          if (vals.draft) flags.push('\\\\\\\\Draft');
+          if (vals.read) flags.push('\\Seen');
+          if (vals.answered) flags.push('\\Answered');
+          if (vals.flagged) flags.push('\\Flagged');
+          if (vals.deleted) flags.push('\\Deleted');
+          if (vals.draft) flags.push('\\Draft');
           if (vals.custom_flag) flags.push(vals.custom_flag);
 
           const flagAction =
@@ -321,7 +329,7 @@ export const transformToApiFormat = (uiFilter: UIFilter): SieveFilters => {
               : action.type === 'add_flags'
                 ? 'addflag'
                 : 'removeflag';
-          return flags.length > 0 ? [flagAction, ...flags] : [flagAction];
+          return [flagAction, flags];
         }
 
         default:
@@ -361,39 +369,24 @@ export const transformFromApiFormat = (apiFilter: ApiFilterInput): UIFilter => {
       // strings in practice (the one numeric-looking case, size, is still read
       // via string methods below), so cast once here rather than per access.
       const condition = rawCondition as string[];
-      // Handle exists
-      if (condition[0] === 'exists') {
-        return {
-          id: `rule-${index}`,
-          field: condition[1],
-          values: { field0: 'exists', operator: 'exists' },
-        };
-      }
+      const id = `rule-${index}`;
 
-      // Handle not-exists
-      if (condition[0] === 'notexists') {
-        return {
-          id: `rule-${index}`,
-          field: condition[1],
-          values: { field0: 'not_exists', operator: 'not_exists' },
-        };
-      }
+      if (condition[0] === 'exists') return toHeaderRule(id, condition[1], 'exists');
+      if (condition[0] === 'notexists') return toHeaderRule(id, condition[1], 'not_exists');
 
       // SIZE RULE
       if (condition[0] === 'size') {
         const comparison = condition[1].replace(':', '');
         const sizeWithUnit = condition[2];
-        const matches = sizeWithUnit.match(/^(\d+)([A-Z]+)$/i);
-        const sizeNum = matches ? matches[1] : sizeWithUnit;
-        const unit = matches ? matches[2].toUpperCase() : 'KB';
+        const [, sizeNum = sizeWithUnit, unit = ''] = sizeWithUnit.match(/^(\d+)([KMG]?)$/i) || [];
 
         return {
-          id: `rule-${index}`,
+          id,
           field: 'size',
           values: {
             field0: comparison,
             'field0.0': sizeNum,
-            'field0.1': unit.length === 1 ? unit + 'B' : unit,
+            'field0.1': `${unit.toUpperCase()}B`,
             comparison,
             operator: comparison,
             value: sizeWithUnit,
@@ -403,12 +396,11 @@ export const transformFromApiFormat = (apiFilter: ApiFilterInput): UIFilter => {
 
       // BODY RULE
       if (condition[0] === 'body') {
-        const operator = condition[2];
+        const uiOp = toUiOperator(condition[2]);
         const value = condition[3];
-        const uiOp = operator.replace(':', '').replace('notcontains', 'not_contains');
 
         return {
-          id: `rule-${index}`,
+          id,
           field: 'body',
           values: {
             field0: uiOp,
@@ -419,150 +411,53 @@ export const transformFromApiFormat = (apiFilter: ApiFilterInput): UIFilter => {
         };
       }
 
-      // DATE RULE
-      if (condition[0] === 'date') {
-        const sieveOp = condition[1].replace(':', '');
-        const combinedValue = condition[2];
-        const parts = combinedValue.split(' ');
-        const datePart = parts[0];
-        const value = parts.slice(1).join(' ');
+      // DATE AND CURRENTDATE RULES: [test, ":zone", zone, operator, date part, value]
+      if ((condition[0] === 'date' && condition.length === 6) || condition[0] === 'currentdate') {
+        const part = condition[4];
 
         return {
-          id: `rule-${index}`,
+          id,
+          field: condition[0] === 'date' ? 'date' : 'current_date',
+          values: {
+            field0: findKey(SIEVE_DATE_PARTS, part) ?? part,
+            'field0.0': toUiOperator(condition[3]),
+            'field0.0.0': condition[5],
+          },
+        };
+      }
+
+      // Date rules used to be saved as a header check: ["date", ":contains", "year 2026"]
+      if (condition[0] === 'date') {
+        const [part, ...value] = condition[2].split(' ');
+
+        return {
+          id,
           field: 'date',
           values: {
-            field0: datePart,
-            'field0.0': sieveOp,
-            'field0.0.0': value,
-            operator: sieveOp,
-            value,
+            field0: part,
+            'field0.0': toUiOperator(condition[1]),
+            'field0.0.0': value.join(' '),
           },
         };
       }
 
       // MESSAGE test (duplicate detection)
       if (condition[0] === 'message') {
-        const op = condition[1]?.replace(':', '') || '';
-        const val = condition[2] || '';
+        const [, op, val] = condition;
+        // "is not duplicate" used to be saved as `message contains ""`
+        const isNotDuplicate =
+          (op === ':notis' && val === 'duplicate') || (op === ':contains' && !val);
 
-        if (op === 'is' && val === 'duplicate') {
+        if (isNotDuplicate || (op === ':is' && val === 'duplicate')) {
           return {
-            id: `rule-${index}`,
+            id,
             field: 'message',
-            values: {
-              field0: 'is_duplicate',
-            },
+            values: { field0: isNotDuplicate ? 'is_not_duplicate' : 'is_duplicate' },
           };
         }
       }
 
-      // CURRENTDATE RULE
-      if (condition[0] === 'currentdate') {
-        const sieveOp = condition[3].replace(':', '');
-        const datePart = condition[4];
-        const value = condition[5];
-
-        return {
-          id: `rule-${index}`,
-          field: 'current_date',
-          values: {
-            field0: datePart,
-            'field0.0': sieveOp,
-            'field0.0.0': value,
-            operator: sieveOp,
-            value,
-          },
-        };
-      }
-
-      // STANDARD FIELDS (subject/from/to/cc/bcc)
-      const field = condition[0];
-      const operator = condition[1];
-      const value = condition[2];
-
-      const standardFields = ['subject', 'from', 'to', 'cc', 'bcc'];
-
-      if (standardFields.includes(field.toLowerCase())) {
-        const uiOperator = operator
-          .replace(':', '')
-          .replace('notcontains', 'not_contains')
-          .replace('notis', 'not_equal')
-          .replace('notmatches', 'not_matches_expression')
-          .replace('notregex', 'not_matches_regex')
-          .replace('is', 'is_equal')
-          .replace('matches', 'matches_expression')
-          .replace('regex', 'matches_regex');
-
-        return {
-          id: `rule-${index}`,
-          field: field.toLowerCase(),
-          values: {
-            field0: uiOperator,
-            'field0.0': value,
-            operator: uiOperator,
-            value: value,
-          },
-        };
-      }
-
-      // CUSTOM HEADER CHECK - LAST
-      if (scriptContent) {
-        const filterName = apiFilter.name;
-        const ruleRegex = new RegExp(`# rule:${filterName}[\\s\\S]*?if[^{]*{`, 'i');
-        const ruleMatch = scriptContent.match(ruleRegex);
-
-        if (ruleMatch) {
-          const ruleBlock = ruleMatch[0];
-          const customHeaderPattern = new RegExp(
-            `header\\s+${operator}\\s+"${field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s+"${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`,
-            'i'
-          );
-
-          if (customHeaderPattern.test(ruleBlock)) {
-            const uiOperator = operator
-              .replace(':', '')
-              .replace('notcontains', 'not_contains')
-              .replace('notis', 'not_equal')
-              .replace('notmatches', 'not_matches_expression')
-              .replace('notregex', 'not_matches_regex')
-              .replace('is', 'is_equal')
-              .replace('matches', 'matches_expression')
-              .replace('regex', 'matches_regex');
-
-            return {
-              id: `rule-${index}`,
-              field: '.',
-              values: {
-                field0: field,
-                field1: uiOperator,
-                'field1.0': value,
-              },
-            };
-          }
-        }
-      }
-
-      // FALLBACK - Unknown field
-      const uiOperator = operator
-        .replace(':', '')
-        .replace('notcontains', 'not_contains')
-        .replace('notis', 'not_equal')
-        .replace('notmatches', 'not_matches_expression')
-        .replace('notregex', 'not_matches_regex')
-        .replace('is', 'is_equal')
-        .replace('matches', 'matches_expression')
-        .replace('regex', 'matches_regex');
-
-      return {
-        id: `rule-${index}`,
-        field,
-        values: {
-          field0: uiOperator,
-          'field0.0': value,
-          operator: uiOperator,
-          value: value,
-        },
-      };
+      return toHeaderRule(id, condition[0], toUiOperator(condition[1]), condition[2]);
     }
   );
 
@@ -724,11 +619,13 @@ export const transformFromApiFormat = (apiFilter: ApiFilterInput): UIFilter => {
       const flags = action.slice(1) as string[];
       const flagValues: Record<string, unknown> = {};
       flags.forEach((flag) => {
-        if (flag === '\\\\Seen') flagValues.read = true;
-        else if (flag === '\\Answered') flagValues.answered = true;
-        else if (flag === '\\Flagged') flagValues.flagged = true;
-        else if (flag === '\\Deleted') flagValues.deleted = true;
-        else if (flag === '\\Draft') flagValues.draft = true;
+        // Older filters have extra backslashes
+        const name = flag.replace(/^\\+/, '\\');
+        if (name === '\\Seen') flagValues.read = true;
+        else if (name === '\\Answered') flagValues.answered = true;
+        else if (name === '\\Flagged') flagValues.flagged = true;
+        else if (name === '\\Deleted') flagValues.deleted = true;
+        else if (name === '\\Draft') flagValues.draft = true;
         else flagValues.custom_flag = flag;
       });
       return { id: `action-${index}`, type: actionType, values: flagValues };

@@ -200,11 +200,12 @@ export const buildScriptWithVacation = (rawScript: string, settings: VacationSet
     if (needsRelational) toKeep.push('relational');
     script = mergeRequires(script, toKeep);
 
-    // Wrap the if-block contents in if false { ... }
+    // Wrap the if-block contents in if false { ... }. Not indented: that would
+    // add spaces to every line of the message.
     const lines = text.split('\n');
     const ruleHeader = lines[0]; // "# rule:[vacation] name"
     const ifBody = lines.slice(1).join('\n'); // "if ... { ... }"
-    const disabledBlock = `${ruleHeader}\nif false {\n    ${ifBody.split('\n').join('\n    ')}\n}`;
+    const disabledBlock = `${ruleHeader}\nif false {\n${ifBody}\n}`;
 
     // Re-insert at same position
     const reqMatch = script.match(/^require\s+\[[^\]]*\]\s*;/m);
@@ -248,7 +249,8 @@ export const parseVacationFromScript = (raw: string): VacationSettings | null =>
   const block = raw.substring(bounds.start, bounds.end);
 
   // Detect if the vacation block is disabled (wrapped in "if false { ... }")
-  const isDisabled = /if\s+false\s*\{/.test(block);
+  const code = block.substring(block.indexOf('\n') + 1);
+  const isDisabled = /if\s+false\s*\{/.test(code.replace(/"(?:[^"\\]|\\.)*"/gs, '""'));
 
   // Rule name
   const ruleNameMatch = block.match(/# rule:\[vacation\]\s+(.+)/);
@@ -270,17 +272,10 @@ export const parseVacationFromScript = (raw: string): VacationSettings | null =>
   const daysMatch = block.match(/:days\s+(\d+)/);
   const daysInterval = daysMatch ? parseInt(daysMatch[1], 10) : 1;
 
-  // Body — last quoted string before the closing ;
-  let body = '';
-  const vacIdx = block.indexOf('vacation');
-  if (vacIdx !== -1) {
-    const vacPart = block.substring(vacIdx);
-    const cmdEnd = vacPart.indexOf(';');
-    if (cmdEnd !== -1) {
-      const allStrings = [...vacPart.substring(0, cmdEnd).matchAll(/"((?:[^"\\]|\\.)*)"/g)];
-      if (allStrings.length > 0) body = unescapeStr(allStrings[allStrings.length - 1][1]);
-    }
-  }
+  // Body — last quoted string before the closing ; (which may also be in the text)
+  const command = code.match(/\bvacation\b(?:[^";]|"(?:[^"\\]|\\.)*")*;/s)?.[0] ?? '';
+  const strings = [...command.matchAll(/"((?:[^"\\]|\\.)*)"/gs)];
+  const body = strings.length > 0 ? unescapeStr(strings[strings.length - 1][1]) : '';
 
   const startDateMatch = block.match(/:value "ge" "date" "([0-9]{4}-[0-9]{2}-[0-9]{2})"/);
   const endDateMatch = block.match(/:value "le" "date" "([0-9]{4}-[0-9]{2}-[0-9]{2})"/);
