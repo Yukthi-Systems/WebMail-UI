@@ -132,10 +132,7 @@ export const VacationTab: React.FC = () => {
       setSettings(DEFAULT_VACATION_SETTINGS);
       return;
     }
-    // useScriptRaw resolves to the raw script string directly, not { raw_data }
-    // (see the same finding in CreateScriptDialoge.tsx / CLAUDE.md) — `.raw_data`
-    // is always undefined here, so this has never actually loaded existing
-    // vacation-script content. Preserved as-is, not silently fixed.
+    // The API replies with { raw_data }, although getScriptRaw is typed as a string
     const raw: string = (rawScriptData as unknown as { raw_data?: string })?.raw_data || '';
     setRawScript(raw);
     setSettings(parseVacationFromScript(raw) ?? DEFAULT_VACATION_SETTINGS);

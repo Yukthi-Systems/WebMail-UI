@@ -65,8 +65,11 @@ export function useCreateScript() {
   return useMutation<SieveApiResponse, Error, { scriptName: string; scriptContent: string }>({
     mutationKey: ['create_script'],
     mutationFn: ({ scriptName, scriptContent }) => createScript(scriptName, scriptContent),
-    onSuccess: () => {
+    onSuccess: (_, { scriptName, scriptContent }) => {
       queryClient.invalidateQueries({ queryKey: ['sieve_scripts'] });
+      queryClient.invalidateQueries({ queryKey: ['sieve_filters', scriptName] });
+      // The saved content is already known, so it needs no new request
+      queryClient.setQueryData(['sieve_script_raw', scriptName], { raw_data: scriptContent });
     },
   });
 }
@@ -78,6 +81,7 @@ export function useDeleteScript() {
     mutationKey: ['delete_script'],
     mutationFn: (scriptName: string) => deleteScript(scriptName),
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_scripts'] });
     },
   });
@@ -102,6 +106,7 @@ export function useRenameScript() {
     mutationKey: ['rename_script'],
     mutationFn: ({ oldScriptName, newScriptName }) => renameScript(oldScriptName, newScriptName),
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_scripts'] });
     },
   });
@@ -140,6 +145,7 @@ export function useCreateFilter() {
     mutationKey: ['create_filter'],
     mutationFn: ({ scriptName, filter }) => createFilter(scriptName, filter),
     onSuccess: (_, variables) => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_filters', variables.scriptName] });
     },
   });
@@ -157,6 +163,7 @@ export function useUpdateFilter() {
     mutationFn: ({ scriptName, filterName, filter }) =>
       updateFilter(scriptName, filterName, filter),
     onSuccess: (_, variables) => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_filters', variables.scriptName] });
       queryClient.invalidateQueries({
         queryKey: ['sieve_filter', variables.scriptName, variables.filterName],
@@ -172,6 +179,7 @@ export function useDeleteFilter() {
     mutationKey: ['delete_filter'],
     mutationFn: ({ scriptName, filterName }) => deleteFilter(scriptName, filterName),
     onSuccess: (_, variables) => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_filters', variables.scriptName] });
     },
   });
@@ -184,6 +192,7 @@ export function useDisableFilter() {
     mutationKey: ['disable_filter'],
     mutationFn: ({ scriptName, filterName }) => disableFilter(scriptName, filterName),
     onSuccess: (_, variables) => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_filters', variables.scriptName] });
       queryClient.invalidateQueries({
         queryKey: ['sieve_filter', variables.scriptName, variables.filterName],
@@ -199,6 +208,7 @@ export function useEnableFilter() {
     mutationKey: ['enable_filter'],
     mutationFn: ({ scriptName, filterName }) => enableFilter(scriptName, filterName),
     onSuccess: (_, variables) => {
+      queryClient.removeQueries({ queryKey: ['sieve_script_raw'] });
       queryClient.invalidateQueries({ queryKey: ['sieve_filters', variables.scriptName] });
       queryClient.invalidateQueries({
         queryKey: ['sieve_filter', variables.scriptName, variables.filterName],

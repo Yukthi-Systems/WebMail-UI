@@ -181,20 +181,19 @@ const FiltersManagement = () => {
     let failCount = 0;
 
     try {
-      await Promise.all(
-        enabledFilters.map(async (filter) => {
-          try {
-            await disableFilterMutation.mutateAsync({
-              scriptName: selectedScript,
-              filterName: filter.name,
-            });
-            successCount++;
-          } catch (err) {
-            console.error(`Failed to disable ${filter.name}`, err);
-            failCount++;
-          }
-        })
-      );
+      // One at a time: each call rewrites the whole script
+      for (const filter of enabledFilters) {
+        try {
+          await disableFilterMutation.mutateAsync({
+            scriptName: selectedScript,
+            filterName: filter.name,
+          });
+          successCount++;
+        } catch (err) {
+          console.error(`Failed to disable ${filter.name}`, err);
+          failCount++;
+        }
+      }
 
       // Invalidate filters cache so UI reflects actual state
       await queryClient.invalidateQueries({ queryKey: ['filters', selectedScript] });
@@ -519,6 +518,9 @@ const FiltersManagement = () => {
                     hasScript={!!selectedScript}
                     isActiveSet={activeScript === selectedScript}
                     onActivateSet={() => handleActivateScript(selectedScript)}
+                    onOpenVacation={() => {
+                      window.location.hash = 'vacation';
+                    }}
                   />
                 </div>
               </div>

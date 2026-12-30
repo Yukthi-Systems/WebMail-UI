@@ -166,6 +166,11 @@ export const validateFilter = (filter: UIFilter): ValidationError => {
         validateSingleField(value, fieldDef, errorKey, errors);
       });
     }
+
+    // The flags are all optional, but the action needs at least one
+    if (action.type.endsWith('_flags') && !Object.values(action.values).some(Boolean)) {
+      errors[`${action.id}-custom_flag`] = 'Select at least one flag';
+    }
   });
 
   return errors;
